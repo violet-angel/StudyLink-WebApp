@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../lib/apiClient';
 import { getInitials, setStoredAuth } from '../lib/session';
+import '../styles/ProfileDesign.css';
 
 type ProfileResponse = {
   user: {
