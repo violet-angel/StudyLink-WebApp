@@ -1502,24 +1502,6 @@ await query(
   [result.rows[0].id, req.user.id]
 );
   
-await query(
-  `INSERT INTO student_notifications
-     (user_id, kind, title, body, href)
-   SELECT
-     ge.user_id,
-     'new_session',
-     'New Study Session Scheduled',
-     $3,
-     '/sessions'
-   FROM group_enrollments ge
-   WHERE ge.group_id = $1
-     AND ge.user_id <> $2`,
-  [
-    Number(groupId),
-    req.user.id,
-    `A new study session "${String(title).trim()}" has been scheduled.`
-  ]
-);
   
 try {
   await query(

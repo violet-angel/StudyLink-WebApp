@@ -134,7 +134,7 @@ export default function Dashboard(){
             
 <div className="sd-line-chart">
   {weeks.length > 0 ? (
-    <ResponsiveContainer width="100%" height="100%">
+    <ResponsiveContainer width="100%" height={190}>
       <LineChart
         data={weeks}
         margin={{ top: 10, right: 12, left: -15, bottom: 0 }}
