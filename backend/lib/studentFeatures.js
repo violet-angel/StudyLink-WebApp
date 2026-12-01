@@ -578,11 +578,15 @@ app.patch('/api/admin/users/:id/role', requireAuth, safe(async (req, res) => {
       UNION ALL SELECT sender_user_id,created_at,3,'message' FROM student_messages
       UNION ALL SELECT user_id,updated_at,2,'rsvp' FROM student_session_rsvps
     ), peers AS (
-      SELECT DISTINCT ge2.user_id FROM group_enrollments ge1
-      JOIN group_enrollments ge2 ON ge2.group_id=ge1.group_id
-      WHERE ge1.user_id=$1
-      UNION SELECT $1::bigint
-    ), totals AS (
+    SELECT id AS user_id
+    FROM users
+    WHERE role = 'student'
+      AND is_active IS DISTINCT FROM FALSE
+      AND id <> $1
+
+    UNION ALL
+    SELECT $1::bigint
+  ), totals AS (
       SELECT p.user_id,coalesce(sum(a.points) FILTER(WHERE a.occurred_at>=now()-interval '7 days'),0)::int AS points
       FROM peers p LEFT JOIN activities a ON a.user_id=p.user_id GROUP BY p.user_id
     )
@@ -597,85 +601,87 @@ app.patch('/api/admin/users/:id/role', requireAuth, safe(async (req, res) => {
     const [summary,weeks,upcoming] = await Promise.all([
       query(sql,[userId]),
       
-      query(`
-        WITH weeks AS (
-          SELECT generate_series(5,0,-1) AS idx
-        ),
-        activities AS (
-          SELECT user_id, joined_at AS at, 1 AS points
-          FROM group_enrollments
-
-          UNION ALL
-          SELECT user_id, enrolled_at, 2
-          FROM session_enrollments
-
-          UNION ALL
-          SELECT user_id, accessed_at, 1
-          FROM resource_enrollments
-
-          UNION ALL
-          SELECT sender_user_id, created_at, 3
-          FROM student_messages
-
-          UNION ALL
-          SELECT user_id, updated_at, 2
-          FROM student_session_rsvps
-        ),
-        peers AS (
-          SELECT DISTINCT ge2.user_id
-          FROM group_enrollments ge1
-          JOIN group_enrollments ge2
-            ON ge2.group_id = ge1.group_id
-          WHERE ge1.user_id = $1
-            AND ge2.user_id <> $1
-        ),
-        weekly_totals AS (
-          SELECT
-            w.idx,
-            a.user_id,
-            SUM(a.points) AS points
-          FROM weeks w
-          JOIN activities a
-            ON a.at >= date_trunc('week', now())
-              - (w.idx * interval '1 week')
-            AND a.at < date_trunc('week', now())
-              - ((w.idx - 1) * interval '1 week')
-            AND a.at <= now()
-          WHERE a.user_id = $1
-            OR a.user_id IN (SELECT user_id FROM peers)
-          GROUP BY w.idx, a.user_id
-        )
+        
+    query(`
+      WITH weeks AS (
         SELECT
-          to_char(
-            date_trunc('week', now())
-            - (w.idx * interval '1 week'),
-            'Mon DD'
-          ) AS label,
+          generate_series(5, 0, -1) AS idx
+      ),
+      activities AS (
+        SELECT user_id, joined_at AS at, 1 AS points
+        FROM group_enrollments
 
-          COALESCE((
-            SELECT wt.points
-            FROM weekly_totals wt
-            WHERE wt.idx = w.idx
-              AND wt.user_id = $1
-          ), 0)::int AS points,
+        UNION ALL
+        SELECT user_id, enrolled_at, 2
+        FROM session_enrollments
 
-          CASE
-            WHEN (SELECT COUNT(*) FROM peers) >= 4
-            THEN (
-              SELECT ROUND(
-                AVG(COALESCE(wt.points, 0))::numeric, 1
-              )
-              FROM peers p
-              LEFT JOIN weekly_totals wt
-                ON wt.user_id = p.user_id
-                AND wt.idx = w.idx
-            )
-            ELSE NULL
-          END AS "peerAverage"
+        UNION ALL
+        SELECT user_id, accessed_at, 1
+        FROM resource_enrollments
 
+        UNION ALL
+        SELECT sender_user_id, created_at, 3
+        FROM student_messages
+
+        UNION ALL
+        SELECT user_id, updated_at, 2
+        FROM student_session_rsvps
+      ),
+      students AS (
+        SELECT id AS user_id
+        FROM users
+        WHERE role = 'student'
+          AND is_active IS DISTINCT FROM FALSE
+          AND id <> $1
+      ),
+      weekly_totals AS (
+        SELECT
+          w.idx,
+          a.user_id,
+          SUM(a.points) AS points
         FROM weeks w
-        ORDER BY w.idx DESC
-      `, [userId]),
+        JOIN activities a
+          ON a.at >= date_trunc('week', now())
+            - (w.idx * interval '1 week')
+          AND a.at < date_trunc('week', now())
+            - ((w.idx - 1) * interval '1 week')
+          AND a.at <= now()
+        WHERE a.user_id = $1
+          OR a.user_id IN (SELECT user_id FROM students)
+        GROUP BY w.idx, a.user_id
+      )
+      SELECT
+        to_char(
+          date_trunc('week', now())
+            - (w.idx * interval '1 week'),
+          'Mon DD'
+        ) AS label,
+
+        COALESCE((
+          SELECT wt.points
+          FROM weekly_totals wt
+          WHERE wt.idx = w.idx
+            AND wt.user_id = $1
+        ), 0)::int AS points,
+
+        CASE
+          WHEN (SELECT COUNT(*) FROM students) >= 5
+          THEN (
+            SELECT ROUND(
+              AVG(COALESCE(wt.points, 0))::numeric, 1
+            )
+            FROM students s
+            LEFT JOIN weekly_totals wt
+              ON wt.user_id = s.user_id
+            AND wt.idx = w.idx
+          )
+          ELSE NULL
+        END AS "peerAverage"
+
+      FROM weeks w
+      ORDER BY w.idx DESC
+    `, [userId]),
+
 
       query(`SELECT s.id,s.title,s.starts_at AS "startsAt",g.name AS "groupName",g.id AS "groupId",
            r.status AS "myRsvp" FROM sessions s JOIN study_groups g ON g.id=s.group_id
@@ -690,7 +696,7 @@ app.patch('/api/admin/users/:id/role', requireAuth, safe(async (req, res) => {
     data.peerCount = Number(data.peerCount ?? 0);
 
     // Avoid displaying aggregate comparisons of tiny cohorts.
-    if (data.peerCount < 5) {
+    if (data.peerCount < 6) {
       data.peerAverage = null;
     }
 
@@ -708,7 +714,7 @@ app.patch('/api/admin/users/:id/role', requireAuth, safe(async (req, res) => {
           rsvp: 2
         },
         comparison:
-          'Average of students sharing at least one group with you, shown only for cohorts of at least five.'
+          'Average participation of all other active StudyLink student accounts, displayed when at least five other students are eligible.'
       }
     });
   }));

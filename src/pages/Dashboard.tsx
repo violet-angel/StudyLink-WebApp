@@ -128,8 +128,8 @@ export default function Dashboard(){
           <section className="sd-panel sd-panel-analytics">
             <div className="sd-panel-top">
               <span className="sd-panel-tag">Analytics</span>
-              <h2>Participation and peer comparison</h2>
-              <p>Your participation compared with classmates over six weeks.</p>
+              <h2>Student Participation Comparison</h2>
+              <p>Your weekly participation compared with the average participation of other StudyLink students.</p>
             </div>
             
 <div className="sd-line-chart">
@@ -183,7 +183,7 @@ export default function Dashboard(){
         <Line
           type="monotone"
           dataKey="peerAverage"
-          name="Peer average"
+          name="General student participation"
           stroke="#10b981"
           strokeWidth={2.5}
           strokeDasharray="5 3"
@@ -204,11 +204,11 @@ export default function Dashboard(){
             <div className="sd-panel-top">
               <span className="sd-panel-tag">Insight</span>
               <h2>How active am I?</h2>
-              <p>7-day points compared with students sharing at least one study group with you.</p>
+              <p>Your seven-day points compared with other active StudyLink students.</p>
             </div>
-            {average===null?<p className="sd-banner">Peer comparison appears once you share groups with at least four other students.</p>:<>
-              <div className="sd-comparison"><div><span>You</span><strong>{score}</strong></div><div><span>Peer average</span><strong>{average}</strong></div></div>
-              <p className="sd-result">{relative===null?'':relative>=0?`${relative}% above/equal to the group average`:`${Math.abs(relative)}% below the group average`}</p>
+            {average===null?<p className="sd-banner">General comparison requires at least five other active student accounts.</p>:<>
+              <div className="sd-comparison"><div><span>You</span><strong>{score}</strong></div><div><span>General student average</span><strong>{average}</strong></div></div>
+              <p className="sd-result">{relative===null?'':relative>=0?`${relative}% above/equal to the student average`:`${Math.abs(relative)}% below the student average`}</p>
             </>}
             <p className="sd-footnote">Activity points measure platform participation—not grades, learning quality, or confirmed attendance. Joining a group = 1 point, session registration = 2, resource save = 1, message = 3, RSVP = 2.</p>
           </section>
