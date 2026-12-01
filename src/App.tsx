@@ -35,8 +35,10 @@ import './styles/SessionsDesign.css';
 import './styles/DirectMessagesDesign.css';
 import './styles/DiscoverClassmatesDesign.css';
 import './styles/GlobalButtonEffects.css';
+import './styles/MobileNavigationDesign.css';
 import { getStoredUser } from './lib/session';
 import DirectMessages from './pages/DirectMessages';
+
 
 type ProtectedRouteProps = {
   children: ReactNode;
@@ -80,6 +82,7 @@ function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(() => !!getStoredUser());
   const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' ? window.innerWidth <= 1080 : false);
   const [isDesktopSidebarVisible, setIsDesktopSidebarVisible] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     setIsAuthenticated(!!getStoredUser());
@@ -102,12 +105,26 @@ function App() {
   }, [isMobile]);
 
   const mobileNavLinks = [
-    { label: 'Schools', path: '/schools', icon: '\u{1F3EB}' },
-    { label: 'Courses', path: '/courses', icon: '\u{1F4D8}' },
-    { label: 'Learning', path: '/learning?view=library', icon: '\u{1F4DA}' },
-    { label: 'AI', path: '/ask-ai', icon: '\u{1F916}' },
-    { label: 'Profile', path: '/profile', icon: '\u{1F464}' },
-  ];
+  { label: 'Schools', path: '/schools', icon: '🏫' },
+  { label: 'Courses', path: '/courses', icon: '📘' },
+  { label: 'Learning', path: '/learning?view=library', icon: '📚' },
+  { label: 'AI', path: '/ask-ai', icon: '✦' },
+];
+
+const moreNavLinks = [
+  { label: 'Discover Classmates', path: '/discover-classmates', icon: '👥' },
+  { label: 'Study Groups', path: '/groups', icon: '👥' },
+  { label: 'Sessions', path: '/sessions', icon: '🗓️' },
+  { label: 'Dashboard', path: '/dashboard', icon: '▣' },
+  { label: 'Group Admin Dashboard', path: '/group-admin', icon: '⚙️' },
+  { label: 'Profile', path: '/profile', icon: '👤' },
+  ...(getStoredUser()?.role === 'admin'
+    ? [
+        { label: 'Academic Admin', path: '/admin/academic', icon: '⚙️' },
+        { label: 'System Admin', path: '/admin', icon: '🛡️' }
+      ]
+    : []),
+];
   const showDesktopSidebar = isAuthenticated && !isMobile && isDesktopSidebarVisible;
   const currentUser = getStoredUser();
   const defaultDashboard =
@@ -131,23 +148,68 @@ function App() {
             </Link>
           </div>
           <div className="mobile-auth-nav">
-            <div className="mobile-auth-nav-links">
-              {mobileNavLinks.map((link) => (
+          <nav className="mobile-auth-nav-links" aria-label="Mobile navigation">
+            {mobileNavLinks.map(link => (
+              <Link
+                key={link.path}
+                to={link.path}
+                onClick={() => setMobileMenuOpen(false)}
+                className={`mobile-auth-nav-link ${
+                  location.pathname === link.path.split('?')[0] ||
+                  (link.path === '/learning?view=library' &&
+                    location.pathname === '/learning')
+                    ? 'active'
+                    : ''
+                }`}
+              >
+                <span className="mobile-auth-nav-icon">{link.icon}</span>
+                <span className="mobile-auth-nav-label">{link.label}</span>
+              </Link>
+            ))}
+
+            <button
+              type="button"
+              className={`mobile-auth-nav-link mobile-more-button ${
+                mobileMenuOpen ||
+                moreNavLinks.some(link => location.pathname === link.path)
+                  ? 'active'
+                  : ''
+              }`}
+              onClick={() => setMobileMenuOpen(open => !open)}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-more-menu"
+            >
+              <span className="mobile-auth-nav-icon">
+                {mobileMenuOpen ? '✕' : '☰'}
+              </span>
+              <span className="mobile-auth-nav-label">
+                More
+              </span>
+            </button>
+          </nav>
+
+          {mobileMenuOpen && (
+            <nav
+              id="mobile-more-menu"
+              className="mobile-more-menu"
+              aria-label="More workspace pages"
+            >
+              {moreNavLinks.map(link => (
                 <Link
                   key={link.path}
                   to={link.path}
-                  className={location.pathname === '/learning' && link.path.startsWith('/learning')
-                    ? 'mobile-auth-nav-link active'
-                    : location.pathname === link.path || `${location.pathname}${location.search}` === link.path
-                      ? 'mobile-auth-nav-link active'
-                      : 'mobile-auth-nav-link'}
+                  className={`mobile-more-link ${
+                    location.pathname === link.path ? 'active' : ''
+                  }`}
+                  onClick={() => setMobileMenuOpen(false)}
                 >
-                  <span className="mobile-auth-nav-icon">{link.icon}</span>
-                  <span className="mobile-auth-nav-label">{link.label}</span>
+                  <span aria-hidden="true">{link.icon}</span>
+                  <span>{link.label}</span>
                 </Link>
               ))}
-            </div>
-          </div>
+            </nav>
+          )}
+        </div>
         </>
       ) : null}
       <main className={isAuthenticated ? `app-content ${showDesktopSidebar ? '' : 'app-content-wide'}`.trim() : 'app-content public-content'}>
