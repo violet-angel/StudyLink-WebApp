@@ -1,0 +1,365 @@
+
+/* STUDYLINK - ACADEMIC MANAGEMENT DESIGN */
+
+.academic-admin-page {
+  --academic-blue: #1765b4;
+  --academic-navy: #123f79;
+  --academic-border: #dbe6f3;
+  padding: 12px 0 24px;
+  font-size: 12px;
+  color: #263b58;
+}
+
+.academic-admin-page,
+.academic-admin-page * {
+  box-sizing: border-box;
+}
+
+.academic-admin-page .workspace-stack {
+  gap: 13px;
+}
+
+/* PAGE HEADER */
+
+.academic-admin-page .section-block {
+  padding: 17px 20px;
+  border-radius: 13px;
+  background: linear-gradient(
+    115deg, #10294b, #2453a1 65%, #087f8c
+  );
+  border: 1px solid #315c98;
+}
+
+.academic-admin-page .section-block h2 {
+  margin: 0 0 6px;
+  font-size: clamp(17px, 2vw, 21px);
+  font-weight: 750;
+  color: #fff;
+}
+
+.academic-admin-page .section-block p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #e3edf9;
+}
+
+/* MAIN LAYOUT */
+
+.academic-admin-page .detail-layout {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 13px;
+}
+
+.academic-admin-page .detail-panel {
+  min-width: 0;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--academic-border);
+  background: #fff;
+  box-shadow: 0 5px 16px rgba(15,23,42,.05);
+}
+
+/* SECTION HEADINGS */
+
+.academic-admin-page .detail-panel h3 {
+  margin: 0 0 10px;
+  padding: 9px 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 750;
+  border-radius: 8px;
+  background: #eaf4ff;
+  color: #174b82;
+  border-left: 3px solid #2563eb;
+}
+
+.academic-admin-page .detail-panel h3:not(:first-child) {
+  margin-top: 14px !important;
+}
+
+.academic-admin-page .detail-panel h3:nth-of-type(2) {
+  background: #f2ecff;
+  color: #6842a0;
+  border-left-color: #8b5cf6;
+}
+
+.academic-admin-page .detail-panel h3:nth-of-type(3) {
+  background: #e7f8ef;
+  color: #166534;
+  border-left-color: #10b981;
+}
+
+.academic-admin-page .detail-panel h3:nth-of-type(4) {
+  background: #fff5e6;
+  color: #925d16;
+  border-left-color: #f59e0b;
+}
+
+/* COMPACT FORM FIELDS */
+
+.academic-admin-page .detail-panel input:not([type="file"]),
+.academic-admin-page .detail-panel select,
+.academic-admin-page .detail-panel textarea {
+  display: block;
+  width: 100% !important;
+  min-width: 0;
+  min-height: 35px;
+  margin-bottom: 9px !important;
+  padding: 8px 10px !important;
+  border: 1px solid #cddbec;
+  border-radius: 8px;
+  background: #f8fbff;
+  color: #243b53;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  transition:
+    border-color .18s ease,
+    box-shadow .18s ease,
+    background-color .18s ease;
+}
+
+.academic-admin-page .detail-panel input:hover,
+.academic-admin-page .detail-panel select:hover {
+  border-color: #8cb8ec;
+}
+
+.academic-admin-page .detail-panel input:focus,
+.academic-admin-page .detail-panel select:focus,
+.academic-admin-page .detail-panel textarea:focus {
+  outline: none;
+  border-color: #1765b4;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(23,101,180,.13);
+}
+
+.academic-admin-page .detail-panel input[type="file"] {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  padding: 8px;
+  border: 1px dashed #a8c7e8;
+  border-radius: 8px;
+  background: #f0f7ff;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.academic-admin-page input::file-selector-button {
+  padding: 6px 10px;
+  margin-right: 10px;
+  border: 1px solid #c3d9f4;
+  border-radius: 7px;
+  background: #dbeafe;
+  color: #16477c;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+/* ALL ACADEMIC BUTTONS */
+
+.academic-admin-page .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color .18s ease,
+    border-color .18s ease,
+    color .18s ease,
+    transform .18s ease,
+    box-shadow .18s ease;
+}
+
+.academic-admin-page .button-primary {
+  background: #1765b4;
+  border: 1px solid #1765b4;
+  color: white;
+}
+
+.academic-admin-page .button-secondary {
+  background: #eaf4ff;
+  border: 1px solid #c9dff8;
+  color: #16477c;
+}
+
+.academic-admin-page .button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 13px rgba(23,101,180,.18);
+}
+
+.academic-admin-page .button-primary:hover:not(:disabled) {
+  background: #104e92;
+}
+
+.academic-admin-page .button-secondary:hover:not(:disabled) {
+  background: #dbeafe;
+  border-color: #93c5fd;
+}
+
+.academic-admin-page .button:active:not(:disabled) {
+  transform: scale(.97);
+}
+
+.academic-admin-page .button:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 2px;
+}
+
+.academic-admin-page .button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+/* CURRENT DATA PANEL */
+
+.academic-admin-page .academic-current-data {
+  background: #fbfdff;
+}
+
+.academic-admin-page .academic-current-data > h3 {
+  background: #e7f2ff;
+  color: #123f79;
+}
+
+/* EACH DATA CATEGORY */
+
+.academic-admin-page .academic-data-list {
+  display: grid !important;
+  grid-template-columns: 1fr;
+  gap: 10px !important;
+}
+
+.academic-admin-page .academic-data-list > div {
+  min-width: 0;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid #d5e7fb;
+  background: #eaf4ff;
+}
+
+.academic-admin-page .academic-data-list > div:nth-child(2) {
+  background: #f2ecff;
+  border-color: #e4dafa;
+}
+
+.academic-admin-page .academic-data-list > div:nth-child(3) {
+  background: #e8f8f0;
+  border-color: #cfeddd;
+}
+
+.academic-admin-page .academic-data-list > div:nth-child(4) {
+  background: #fff6e8;
+  border-color: #f7e5c7;
+}
+
+.academic-admin-page .academic-data-list > div > strong {
+  display: block;
+  font-size: 12px;
+  margin-bottom: 8px;
+  color: #123f79;
+}
+
+/* SCROLL LONG DATA LISTS */
+
+.academic-admin-page .academic-data-list ul {
+  max-height: 155px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0 3px 0 17px;
+  scrollbar-width: thin;
+}
+
+.academic-admin-page .academic-data-list li {
+  padding: 5px 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: #344966;
+  overflow-wrap: anywhere;
+}
+
+.academic-admin-page .academic-data-list li + li {
+  border-top: 1px solid rgba(89,119,155,.13);
+}
+
+/* RESOURCE LINKS */
+
+.academic-admin-page .academic-data-list a {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #1765b4;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.academic-admin-page .academic-data-list a:hover {
+  color: #104e92;
+  text-decoration: underline;
+}
+
+.academic-admin-page .academic-data-list .button-sm {
+  min-height: 27px;
+  padding: 5px 9px;
+  font-size: 10px;
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 950px) {
+  .academic-admin-page .detail-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .academic-admin-page {
+    padding: 10px 0 18px;
+  }
+
+  .academic-admin-page .section-block {
+    padding: 13px;
+  }
+
+  .academic-admin-page .section-block h2 {
+    font-size: 17px;
+  }
+
+  .academic-admin-page .detail-panel {
+    padding: 12px;
+  }
+
+  .academic-admin-page .academic-data-list ul {
+    max-height: 135px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .academic-admin-page .button {
+    transition: none;
+  }
+
+  .academic-admin-page .button:hover {
+    transform: none;
+  }
+}

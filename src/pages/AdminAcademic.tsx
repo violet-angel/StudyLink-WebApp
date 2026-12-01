@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../lib/apiClient';
+import '../styles/AdminAcademicDesign.css';
 
 function AdminAcademic() {
   const [schools, setSchools] = useState<any[]>([]);
@@ -267,10 +268,10 @@ async function handleAddResource() {
 
 
   return (
-    <section className="workspace-page">
+    <section className="workspace-page academic-admin-page">
       <div className="container workspace-stack">
         <div className="section-block">
-          <h2>Academic Admin (seed)</h2>
+          <h2>Academic Management</h2>
           <p className="page-description">Create schools, programs and courses.</p>
         </div>
 
@@ -310,9 +311,9 @@ async function handleAddResource() {
             <button className="button button-primary" onClick={handleAddResource} disabled={resUploading}>{resUploading ? 'Uploading…' : 'Add resource'}</button>
           </div>
 
-          <aside className="detail-panel">
+          <aside className="detail-panel academic-current-data">
             <h3>Current data</h3>
-            <div style={{ display: 'grid', gap: 8 }}>
+            <div className="academic-data-list">
               <div>
                 <strong>Schools</strong>
                 <ul>
