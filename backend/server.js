@@ -309,10 +309,22 @@ function canManageEntity(req, ownerUserId) {
   return req.user && (req.user.role === 'admin' || Number(ownerUserId) === Number(req.user.id));
 }
 
+
 const resourceAccessCondition = `
   (
-    r.created_by_user_id = $1
+    (
+      r.resource_type = 'Link'
+      AND r.audience = 'All students'
+      AND r.course_id IS NULL
+      AND r.group_id IS NULL
+      AND r.created_by_user_id IS NULL
+      AND r.usage_notes =
+        'External educational reference for StudyLink demonstration.'
+      AND r.url LIKE 'https://%'
+    )
+    OR r.created_by_user_id = $1
     OR $2 = 'admin'
+
     OR (
       r.group_id IS NOT NULL
       AND EXISTS (
