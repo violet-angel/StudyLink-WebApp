@@ -181,16 +181,16 @@ export default function Dashboard(){
         />
         {weeks.some(week => week.peerAverage != null) && (
         <Line
-          type="monotone"
-          dataKey="peerAverage"
-          name="General student participation"
-          stroke="#10b981"
-          strokeWidth={2.5}
-          strokeDasharray="5 3"
-          dot={{ r: 3 }}
-          activeDot={{ r: 6 }}
-          connectNulls={false}
-        />
+            type="monotone"
+              dataKey="peerAverage"
+              name="General student participation"
+              stroke="#10b981"
+              strokeWidth={3}
+              strokeLinecap="round"
+              dot={{ r: 3 }}
+              activeDot={{ r: 6 }}
+              connectNulls={false}
+            />
       )}
       </LineChart>
     </ResponsiveContainer>
