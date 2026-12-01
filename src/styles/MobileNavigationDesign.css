@@ -150,3 +150,63 @@
     transition: none;
   }
 }
+
+
+/* KEEP MOBILE HEADER AND NAVIGATION VISIBLE */
+
+@media (max-width: 1080px) {
+
+  .authenticated-shell .mobile-sticky-wrapper {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    width: 100%;
+    flex-shrink: 0;
+    background: #101b32;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.12);
+  }
+
+  .mobile-sticky-wrapper .mobile-auth-header {
+    position: relative;
+    top: auto;
+    z-index: auto;
+  }
+
+  .mobile-sticky-wrapper .mobile-auth-nav {
+    position: relative;
+    top: auto;
+    z-index: auto;
+    width: 100%;
+  }
+
+  .mobile-sticky-wrapper .mobile-more-menu {
+    max-height: 55dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .mobile-sticky-wrapper .mobile-auth-nav-link {
+    cursor: pointer;
+  }
+
+  .mobile-sticky-wrapper .mobile-auth-nav-link:hover {
+    transform: translateY(-2px);
+  }
+
+  .mobile-sticky-wrapper .mobile-auth-nav-link:active {
+    transform: scale(0.96);
+  }
+}
+
+/* PREVENT PAGE CONTENT FROM HIDING UNDER HEADER */
+
+@media (max-width: 1080px) {
+  .authenticated-shell .app-content {
+    min-width: 0;
+    scroll-margin-top: 150px;
+  }
+
+  .authenticated-shell {
+    scroll-padding-top: 150px;
+  }
+}

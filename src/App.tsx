@@ -138,8 +138,8 @@ const moreNavLinks = [
       {!isAuthenticated ? <Header /> : null}
       {showDesktopSidebar ? <Sidebar onNavigate={() => setIsDesktopSidebarVisible(false)} /> : null}
       {isAuthenticated && isMobile ? (
-        <>
-          <div className="mobile-auth-header">
+      <div className="mobile-sticky-wrapper">
+        <div className="mobile-auth-header">
             <div>
               <p className="mobile-auth-kicker">StudyLink Workspace</p>
               <strong>{getMobilePageTitle(location.pathname)}</strong>
@@ -210,8 +210,8 @@ const moreNavLinks = [
               ))}
             </nav>
           )}
+                </div>
         </div>
-        </>
       ) : null}
       <main className={isAuthenticated ? `app-content ${showDesktopSidebar ? '' : 'app-content-wide'}`.trim() : 'app-content public-content'}>
         {isAuthenticated && !isMobile && !isDesktopSidebarVisible ? (
