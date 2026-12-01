@@ -343,3 +343,9 @@
     transform: none !important;
   }
 }
+
+@media (min-width: 1081px) {
+  .sidebar {
+    background: #173b78 !important;
+  }
+}
