@@ -136,7 +136,7 @@ const moreNavLinks = [
   return (
     <div className={`app-shell ${isAuthenticated ? 'authenticated-shell' : 'public-shell'}`}>
       {!isAuthenticated ? <Header /> : null}
-      {showDesktopSidebar ? <Sidebar onNavigate={() => setIsDesktopSidebarVisible(false)} /> : null}
+      {showDesktopSidebar ? <Sidebar /> : null}
       {isAuthenticated && isMobile ? (
       <div className="mobile-sticky-wrapper">
         <div className="mobile-auth-header">

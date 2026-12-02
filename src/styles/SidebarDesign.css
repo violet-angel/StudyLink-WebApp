@@ -349,3 +349,33 @@
     background: #173b78 !important;
   }
 }
+
+
+/* KEEP DESKTOP SIDEBAR VISIBLE WHILE SCROLLING */
+
+@media (min-width: 1081px) {
+  .authenticated-shell > .sidebar {
+    position: sticky !important;
+    top: 0 !important;
+    align-self: flex-start !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    flex-shrink: 0 !important;
+    z-index: 100 !important;
+    overflow: hidden !important;
+  }
+
+  /* Scroll navigation items inside the sidebar */
+  .authenticated-shell > .sidebar .sidebar-nav {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  /* Preserve the existing collapse behavior */
+  .authenticated-shell > .sidebar.sidebar-collapsed {
+    width: 65px;
+    min-width: 65px;
+  }
+}
