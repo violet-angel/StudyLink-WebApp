@@ -650,12 +650,24 @@ const filteredCourseResources = courseResources.filter((resource) =>
   <label htmlFor="academic-search">Search academic records</label>
 
   <input
-    id="academic-search"
-    type="search"
-    placeholder="Search name, code or resource..."
-    value={academicSearch}
-    onChange={(e) => setAcademicSearch(e.target.value)}
-  />
+  id="academic-search"
+  type="search"
+  placeholder="Search schools, programs, courses..."
+  value={academicSearch}
+  onChange={(e) => setAcademicSearch(e.target.value)}
+  onKeyDown={(e) => {
+    if (e.key === 'Enter') e.preventDefault();
+  }}
+/>
+
+<div className="academic-search-status">
+  <span>Searching: {academicSearch || 'All records'}</span>
+  <span>
+    Results: {filteredSchools.length} schools,{' '}
+    {filteredPrograms.length} programs,{' '}
+    {filteredCourses.length} courses
+  </span>
+</div>
 
   <div className="academic-filter-grid">
     <select
