@@ -2875,6 +2875,242 @@ app.post('/api/academic/courses', requireAuth, async (req, res) => {
 });
 
 
+/* ADMIN - EDIT COURSE */
+
+app.patch('/api/academic/courses/:id', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') {
+    return res.status(403).json({ message: 'Admin permission required.' });
+  }
+
+  const id = Number(req.params.id);
+  const programId = Number(req.body?.programId);
+  const code = String(req.body?.code || '').trim().toUpperCase();
+  const title = String(req.body?.title || '').trim();
+  const description = String(req.body?.description || '').trim();
+
+  if (
+    !Number.isSafeInteger(id) || id <= 0 ||
+    !Number.isSafeInteger(programId) || programId <= 0 ||
+    !code || !title
+  ) {
+    return res.status(400).json({
+      message: 'Select a program and enter the course code and name.'
+    });
+  }
+
+  try {
+    const program = await query(
+      'SELECT name FROM programs WHERE id = $1',
+      [programId]
+    );
+
+    if (!program.rows.length) {
+      return res.status(400).json({
+        message: 'Selected program does not exist.'
+      });
+    }
+
+    const duplicate = await query(
+      `SELECT id FROM courses
+       WHERE UPPER(TRIM(code)) = $1 AND id <> $2
+       LIMIT 1`,
+      [code, id]
+    );
+
+    if (duplicate.rows.length) {
+      return res.status(409).json({
+        message: 'Another course already uses this code.'
+      });
+    }
+
+    const updated = await query(
+      `UPDATE courses
+       SET program_id = $1,
+           code = $2,
+           title = $3,
+           description = $4,
+           category = $5
+       WHERE id = $6
+       RETURNING id, program_id, code, title, description`,
+      [programId, code, title, description || null, program.rows[0].name, id]
+    );
+
+    if (!updated.rows.length) {
+      return res.status(404).json({ message: 'Course not found.' });
+    }
+
+    return res.json({
+      message: 'Course updated successfully.',
+      course: updated.rows[0]
+    });
+  } catch (error) {
+    console.error('COURSE UPDATE ERROR:', error);
+    return res.status(error.code === '23505' ? 409 : 500).json({
+      message: error.code === '23505'
+        ? 'A course with this code already exists.'
+        : 'Unable to update course.'
+    });
+  }
+});
+
+
+/* ADMIN - DELETE ONLY A COURSE WITH NO REFERENCES */
+
+app.delete('/api/academic/courses/:id', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') {
+    return res.status(403).json({ message: 'Admin permission required.' });
+  }
+
+  const id = Number(req.params.id);
+
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    return res.status(400).json({ message: 'Invalid course ID.' });
+  }
+
+  try {
+    const outcome = await withPgClient(async (client) => {
+      await client.query('BEGIN');
+
+      try {
+        const course = await client.query(
+          'SELECT id FROM courses WHERE id = $1 FOR UPDATE',
+          [id]
+        );
+
+        if (!course.rows.length) {
+          await client.query('ROLLBACK');
+          return { status: 404, message: 'Course not found.' };
+        }
+
+        // Detect all foreign keys referring to courses.
+        // This also protects relationships that use ON DELETE CASCADE.
+        const references = await client.query(`
+          SELECT
+            n.nspname AS schema_name,
+            t.relname AS table_name,
+            a.attname AS column_name,
+            array_length(c.conkey, 1) AS column_count,
+            ra.attname AS referenced_column
+          FROM pg_constraint c
+          JOIN pg_class t ON t.oid = c.conrelid
+          JOIN pg_namespace n ON n.oid = t.relnamespace
+          JOIN pg_attribute a
+            ON a.attrelid = t.oid AND a.attnum = c.conkey[1]
+          JOIN pg_attribute ra
+            ON ra.attrelid = c.confrelid AND ra.attnum = c.confkey[1]
+          WHERE c.contype = 'f'
+            AND c.confrelid = 'courses'::regclass
+        `);
+
+        for (const ref of references.rows) {
+          // Fail closed for relationships we cannot safely inspect.
+          if (
+            Number(ref.column_count) !== 1 ||
+            ref.referenced_column !== 'id'
+          ) {
+            await client.query('ROLLBACK');
+            return {
+              status: 409,
+              message: 'Course has a relationship requiring manual review.'
+            };
+          }
+
+          const quote = (value) =>
+            '"' + String(value).replace(/"/g, '""') + '"';
+
+          const table =
+            `${quote(ref.schema_name)}.${quote(ref.table_name)}`;
+          const column = quote(ref.column_name);
+
+          const linked = await client.query(
+            `SELECT EXISTS (
+               SELECT 1 FROM ${table} WHERE ${column} = $1
+             ) AS found`,
+            [id]
+          );
+
+          if (linked.rows[0].found) {
+            await client.query('ROLLBACK');
+            return {
+              status: 409,
+              message: `Cannot delete: related records exist in ${ref.table_name}.`
+            };
+          }
+        }
+
+        // Also check known logical relationships, even if no FK exists.
+        for (const table of [
+          'course_enrollments',
+          'course_resources',
+          'resources'
+        ]) {
+          const exists = await client.query(
+            'SELECT to_regclass($1) AS table_name',
+            [`public.${table}`]
+          );
+
+          if (!exists.rows[0].table_name) continue;
+
+          const columns = await client.query(
+            `SELECT 1 FROM information_schema.columns
+             WHERE table_schema = 'public'
+               AND table_name = $1
+               AND column_name = 'course_id'`,
+            [table]
+          );
+
+          if (!columns.rows.length) continue;
+
+          const linked = await client.query(
+            `SELECT EXISTS (
+               SELECT 1 FROM public."${table}"
+               WHERE course_id = $1
+             ) AS found`,
+            [id]
+          );
+
+          if (linked.rows[0].found) {
+            await client.query('ROLLBACK');
+            return {
+              status: 409,
+              message: `Cannot delete: related records exist in ${table}.`
+            };
+          }
+        }
+
+        const deleted = await client.query(
+          'DELETE FROM courses WHERE id = $1 RETURNING id',
+          [id]
+        );
+
+        await client.query('COMMIT');
+
+        return deleted.rows.length
+          ? { status: 200, message: 'Course deleted successfully.' }
+          : { status: 404, message: 'Course not found.' };
+      } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+      }
+    });
+
+    if (!outcome) {
+      return res.status(503).json({
+        message: 'Course deletion requires a database connection.'
+      });
+    }
+
+    return res.status(outcome.status).json({
+      message: outcome.message
+    });
+  } catch (error) {
+    console.error('COURSE DELETE ERROR:', error);
+    return res.status(409).json({
+      message: 'Course deletion was blocked. Related data was not intentionally deleted.'
+    });
+  }
+});
+
 app.get('/api/academic/courses/:id/resources', requireAuth, async (req, res) => {
 
   if (req.user.role !== 'admin') {

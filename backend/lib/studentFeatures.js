@@ -578,15 +578,15 @@ app.patch('/api/admin/users/:id/role', requireAuth, safe(async (req, res) => {
       UNION ALL SELECT sender_user_id,created_at,3,'message' FROM student_messages
       UNION ALL SELECT user_id,updated_at,2,'rsvp' FROM student_session_rsvps
     ), peers AS (
-    SELECT id AS user_id
-    FROM users
-    WHERE role = 'student'
-      AND is_active IS DISTINCT FROM FALSE
-      AND id <> $1
+      SELECT id AS user_id
+      FROM users
+      WHERE role = 'student'
+        AND is_active = TRUE
+        AND id <> $1
 
-    UNION ALL
-    SELECT $1::bigint
-  ), totals AS (
+      UNION
+      SELECT $1::bigint
+    ), totals AS (
       SELECT p.user_id,coalesce(sum(a.points) FILTER(WHERE a.occurred_at>=now()-interval '7 days'),0)::int AS points
       FROM peers p LEFT JOIN activities a ON a.user_id=p.user_id GROUP BY p.user_id
     )
