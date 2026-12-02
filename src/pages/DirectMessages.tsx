@@ -1,6 +1,8 @@
 
 import {
   useEffect,
+  useLayoutEffect,
+  useRef,
   useState,
   type FormEvent
 } from 'react';
@@ -10,7 +12,7 @@ import { apiFetch } from '../lib/apiClient';
 import { getStoredUser } from '../lib/session';
 
 import '../styles/student-dashboard.css';
-
+import '../styles/DirectMessagesDesign.css';
 type Message = {
   id: number;
   senderId: number;
@@ -33,6 +35,46 @@ export default function DirectMessages() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+
+/* DIRECT MESSAGE HISTORY */
+
+const MESSAGE_BATCH_SIZE = 20;
+
+const [visibleMessageCount, setVisibleMessageCount] =
+  useState(MESSAGE_BATCH_SIZE);
+
+const conversationRef = useRef<HTMLDivElement | null>(null);
+const followLatestRef = useRef(true);
+
+const previousScrollRef = useRef<{
+  height: number;
+  top: number;
+} | null>(null);
+
+const previousMessageCountRef = useRef(0);
+
+const visibleMessages = messages.slice(-visibleMessageCount);
+
+const hasOlderMessages =
+  messages.length > visibleMessageCount;
+
+const loadEarlierMessages = () => {
+  const container = conversationRef.current;
+
+  if (container) {
+    previousScrollRef.current = {
+      height: container.scrollHeight,
+      top: container.scrollTop
+    };
+  }
+
+  followLatestRef.current = false;
+
+  setVisibleMessageCount((previous) =>
+    Math.min(previous + MESSAGE_BATCH_SIZE, messages.length)
+  );
+};
+
 
   const me = getStoredUser();
 
@@ -92,6 +134,43 @@ export default function DirectMessages() {
 
   }, [studentId]);
 
+
+/* KEEP CHAT SCROLLING NATURAL */
+
+useLayoutEffect(() => {
+  const container = conversationRef.current;
+
+  if (!container) return;
+
+  const oldPosition = previousScrollRef.current;
+
+  if (oldPosition) {
+    container.scrollTop =
+      oldPosition.top +
+      container.scrollHeight -
+      oldPosition.height;
+
+    previousScrollRef.current = null;
+    previousMessageCountRef.current = messages.length;
+    return;
+  }
+
+  if (followLatestRef.current) {
+    container.scrollTop = container.scrollHeight;
+  }
+
+  previousMessageCountRef.current = messages.length;
+}, [messages, visibleMessageCount]);
+
+/* RESET HISTORY WHEN OPENING ANOTHER CONVERSATION */
+
+useEffect(() => {
+  setVisibleMessageCount(MESSAGE_BATCH_SIZE);
+  followLatestRef.current = true;
+  previousScrollRef.current = null;
+  previousMessageCountRef.current = 0;
+}, [studentId]);
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
 
@@ -125,6 +204,7 @@ export default function DirectMessages() {
           : [...previous, data.message]
       );
 
+      followLatestRef.current = true;
       setBody('');
 
     } catch (err) {
@@ -175,9 +255,42 @@ export default function DirectMessages() {
             {error}
           </p>
         )}
+   
+        
+{!loading && messages.length > 0 && (
+  <div className="dm-history-toolbar">
+    {hasOlderMessages ? (
+      <button
+        type="button"
+        className="button button-secondary"
+        onClick={loadEarlierMessages}
+      >
+        Load Earlier Messages
+      </button>
+    ) : (
+      <span>Beginning of loaded conversation</span>
+    )}
+
+    <span>
+      Showing {visibleMessages.length} of {messages.length} messages
+    </span>
+  </div>
+)}
 
         <div
           className="sd-panel dm-conversation"
+
+ref={conversationRef}
+onScroll={(event) => {
+  const container = event.currentTarget;
+  const distanceFromBottom =
+    container.scrollHeight -
+    container.scrollTop -
+    container.clientHeight;
+
+  followLatestRef.current = distanceFromBottom < 80;
+}}
+
           aria-live="polite"
         >
           {loading ? (
@@ -185,43 +298,74 @@ export default function DirectMessages() {
           ) : messages.length === 0 ? (
             <p>No messages yet. Start the conversation.</p>
           ) : (
-            messages.map(message => {
-              const mine =
-                Number(message.senderId) === Number(me?.id);
+           
+visibleMessages.map((message, index) => {
+  const mine =
+    Number(message.senderId) === Number(me?.id);
 
-              return (
-                <article
-                  key={message.id}
-                  className={`sd-list-item dm-message-row ${
-                    mine ? 'dm-sent' : 'dm-received'
-                  }`}
-                  
-                >
-                  <div className={`dm-bubble ${
-                    mine ? 'dm-bubble-sent' : 'dm-bubble-received'
-                  }`}>
-                    <strong>
-                      {mine ? 'You' : student?.name || 'Classmate'}
-                    </strong>
+  const messageDate = new Date(message.createdAt);
 
-                    <p
-                      style={{
-                        whiteSpace: 'pre-wrap',
-                        overflowWrap: 'anywhere'
-                      }}
-                    >
-                      {message.body}
-                    </p>
+  const previousMessage =
+    index > 0 ? visibleMessages[index - 1] : null;
 
-                    <small>
-                      {new Date(
-                        message.createdAt
-                      ).toLocaleString()}
-                    </small>
-                  </div>
-                </article>
-              );
-            })
+  const previousDate = previousMessage
+    ? new Date(previousMessage.createdAt)
+    : null;
+
+  const showDateSeparator =
+    !previousDate ||
+    messageDate.toDateString() !== previousDate.toDateString();
+
+  return (
+    <div key={message.id} className="dm-message-entry">
+      {showDateSeparator && (
+        <div className="dm-date-separator">
+          <span>
+            {messageDate.toLocaleDateString(undefined, {
+              weekday: 'short',
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric'
+            })}
+          </span>
+        </div>
+      )}
+
+      <article
+        className={`sd-list-item dm-message-row ${
+          mine ? 'dm-sent' : 'dm-received'
+        }`}
+      >
+        <div
+          className={`dm-bubble ${
+            mine ? 'dm-bubble-sent' : 'dm-bubble-received'
+          }`}
+        >
+          <strong>
+            {mine ? 'You' : student?.name || 'Classmate'}
+          </strong>
+
+          <p
+            style={{
+              whiteSpace: 'pre-wrap',
+              overflowWrap: 'anywhere'
+            }}
+          >
+            {message.body}
+          </p>
+
+          <small>
+            {messageDate.toLocaleTimeString(undefined, {
+              hour: '2-digit',
+              minute: '2-digit'
+            })}
+          </small>
+        </div>
+      </article>
+    </div>
+  );
+})
+
           )}
         </div>
 

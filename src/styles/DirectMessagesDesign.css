@@ -285,3 +285,105 @@
     align-self: flex-end;
   }
 }
+
+
+/* DIRECT MESSAGE HISTORY IMPROVEMENTS */
+
+.dm-page .dm-history-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #eff6ff;
+  border: 1px solid #dbeafe;
+  border-radius: 10px;
+}
+
+.dm-page .dm-history-toolbar > span {
+  font-size: 11px;
+  color: #536781;
+  font-weight: 600;
+}
+
+.dm-page .dm-history-toolbar .button {
+  min-height: 30px;
+  padding: 6px 12px;
+  font-size: 11px;
+  background: #dbeafe;
+  border: 1px solid #bfdbfe;
+  color: #174b82;
+}
+
+.dm-page .dm-history-toolbar .button:hover {
+  background: #bfdbfe;
+}
+
+/* MESSAGE GROUPING */
+
+.dm-page .dm-message-entry {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  flex: 0 0 auto;
+  gap: 8px;
+}
+
+.dm-page .dm-date-separator {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  padding: 8px 0 4px;
+}
+
+.dm-page .dm-date-separator span {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #e2eaf5;
+  color: #526680;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+/* CONVERSATION SCROLL */
+
+.dm-page .dm-conversation {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-behavior: auto;
+  overflow-anchor: none;
+}
+
+.dm-page .dm-message-entry .dm-message-row {
+  width: 100%;
+}
+
+.dm-page .dm-compose {
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 600px) {
+  .dm-page .dm-history-toolbar {
+    justify-content: center;
+    text-align: center;
+    padding: 9px;
+  }
+
+  .dm-page .dm-message-entry .dm-bubble {
+    max-width: 90% !important;
+  }
+
+  .dm-page .dm-date-separator span {
+    font-size: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dm-page .dm-history-toolbar .button {
+    transition: none;
+  }
+}
