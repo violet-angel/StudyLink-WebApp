@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Modal from '../components/Modal';
 import ListPagination, { useListPagination } from '../components/ListPagination';
@@ -29,6 +29,23 @@ function GroupDetail() {
   const [sessionSearch, setSessionSearch] = useState('');
   const [resourceSearch, setResourceSearch] = useState('');
   const [groupMessages, setGroupMessages] = useState<any[]>([]);
+
+/* GROUP CHAT HISTORY CONTROLS */
+
+const CHAT_BATCH_SIZE = 20;
+
+const [visibleMessageCount, setVisibleMessageCount] = useState(
+  CHAT_BATCH_SIZE
+);
+
+const chatLogRef = useRef<HTMLDivElement | null>(null);
+const shouldScrollToBottomRef = useRef(true);
+
+const olderScrollPositionRef = useRef<{
+  height: number;
+  top: number;
+} | null>(null);
+
   const [messageText, setMessageText] = useState('');
   const [messagesLoading, setMessagesLoading] = useState(false);
   const [sendingMessage, setSendingMessage] = useState(false);
@@ -231,6 +248,7 @@ const handleSendGroupMessage = async () => {
     }
 
     setMessageText('');
+    shouldScrollToBottomRef.current = true;
     await loadGroupMessages();
 
   } catch (error) {
@@ -243,6 +261,68 @@ const handleSendGroupMessage = async () => {
     setSendingMessage(false);
   }
 };
+
+
+/* SHOW ONLY THE MOST RECENT MESSAGES */
+
+const visibleGroupMessages = groupMessages.slice(
+  -visibleMessageCount
+);
+
+const hasEarlierMessages =
+  groupMessages.length > visibleMessageCount;
+
+const loadEarlierGroupMessages = () => {
+  const log = chatLogRef.current;
+
+  if (log) {
+    olderScrollPositionRef.current = {
+      height: log.scrollHeight,
+      top: log.scrollTop
+    };
+  }
+
+  shouldScrollToBottomRef.current = false;
+
+  setVisibleMessageCount((previous) =>
+    Math.min(
+      previous + CHAT_BATCH_SIZE,
+      groupMessages.length
+    )
+  );
+};
+
+/* KEEP SCROLL POSITION WHEN OLDER MESSAGES ARE LOADED */
+
+useLayoutEffect(() => {
+  const log = chatLogRef.current;
+  const previous = olderScrollPositionRef.current;
+
+  if (!log || !previous) return;
+
+  log.scrollTop =
+    previous.top + log.scrollHeight - previous.height;
+
+  olderScrollPositionRef.current = null;
+}, [visibleMessageCount]);
+
+/* SCROLL TO NEWEST MESSAGE WHEN APPROPRIATE */
+
+useEffect(() => {
+  const log = chatLogRef.current;
+
+  if (log && shouldScrollToBottomRef.current) {
+    log.scrollTop = log.scrollHeight;
+  }
+}, [groupMessages, id]);
+
+/* RESET HISTORY WHEN SWITCHING GROUPS */
+
+useEffect(() => {
+  setVisibleMessageCount(CHAT_BATCH_SIZE);
+  shouldScrollToBottomRef.current = true;
+  olderScrollPositionRef.current = null;
+}, [id]);
 
 const loadGroupMessages = async () => {
   if (!id) return;
@@ -648,7 +728,7 @@ const filteredGroupResources = groupResources.filter(
 // Each section keeps its own page number
 const memberPagination = useListPagination(
   filteredMembers,
-  10,
+  6,
   [id, memberSearch]
 );
 
@@ -660,7 +740,7 @@ const sessionPagination = useListPagination(
 
 const resourcePagination = useListPagination(
   filteredGroupResources,
-  9,
+  6,
   [id, resourceSearch]
 );
 
@@ -1089,8 +1169,38 @@ const resourcePagination = useListPagination(
         </span>
       </div>
 
+      
+      {hasEarlierMessages && (
+        <div className="group-chat-history-actions">
+          <button
+            type="button"
+            className="button button-secondary"
+            onClick={loadEarlierGroupMessages}
+          >
+            Load Earlier Messages
+          </button>
+
+          <span>
+            Showing {visibleGroupMessages.length} of{' '}
+            {groupMessages.length} messages
+          </span>
+        </div>
+      )}
+
       <div
         className="group-chat-log"
+
+        ref={chatLogRef}
+        onScroll={(event) => {
+          const log = event.currentTarget;
+
+          const distanceFromBottom =
+            log.scrollHeight - log.scrollTop - log.clientHeight;
+
+          shouldScrollToBottomRef.current =
+            distanceFromBottom < 80;
+        }}
+
         role="log"
         aria-label="Group messages"
         
@@ -1108,35 +1218,55 @@ const resourcePagination = useListPagination(
         ) : groupMessages.length === 0 ? (
           <p>No messages yet. Start the conversation.</p>
         ) : (
-          groupMessages.map(message => (
-            <div
-              key={message.id}
-              className="group-chat-message"
-              style={{
-                padding: 12,
-                marginBottom: 10,
-                borderBottom: '1px solid #e5e7eb'
-              }}
-            >
-              <strong>
-                {message.senderName || 'Group Member'}
-              </strong>
+          
+visibleGroupMessages.map((message, index) => {
+  const messageDate = new Date(message.createdAt);
 
-              <span
-                style={{
-                  marginLeft: 10,
-                  fontSize: 12,
-                  color: '#6b7280'
-                }}
-              >
-                {new Date(message.createdAt).toLocaleString()}
-              </span>
+  const previousMessage =
+    index > 0 ? visibleGroupMessages[index - 1] : null;
 
-              <p style={{ marginTop: 8, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-                {message.body}
-              </p>
-            </div>
-          ))
+  const previousDate = previousMessage
+    ? new Date(previousMessage.createdAt)
+    : null;
+
+  const showDateSeparator =
+    !previousDate ||
+    messageDate.toDateString() !==
+      previousDate.toDateString();
+
+  return (
+    <div key={message.id} className="group-chat-entry">
+      {showDateSeparator && (
+        <div className="group-chat-date-separator">
+          <span>
+            {messageDate.toLocaleDateString(undefined, {
+              weekday: 'short',
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric'
+            })}
+          </span>
+        </div>
+      )}
+
+      <div className="group-chat-message">
+        <strong>
+          {message.senderName || 'Group Member'}
+        </strong>
+
+        <span>
+          {messageDate.toLocaleTimeString(undefined, {
+            hour: '2-digit',
+            minute: '2-digit'
+          })}
+        </span>
+
+        <p>{message.body}</p>
+      </div>
+    </div>
+  );
+})
+
         )}
       </div>
 

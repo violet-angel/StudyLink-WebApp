@@ -247,3 +247,89 @@
     margin-left: auto;
   }
 }
+
+
+/* GROUP CHAT HISTORY ORGANIZATION */
+
+.group-chat-panel .group-chat-history-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin: 0 0 10px;
+}
+
+.group-chat-panel .group-chat-history-actions button {
+  width: fit-content;
+  min-height: 30px;
+  padding: 6px 12px;
+  background: #eaf4ff;
+  color: #1765b4;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.group-chat-panel .group-chat-history-actions button:hover {
+  background: #dbeafe;
+}
+
+.group-chat-panel .group-chat-history-actions > span {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.group-chat-panel .group-chat-entry {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  gap: 9px;
+}
+
+.group-chat-panel .group-chat-date-separator {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  margin: 9px 0 5px;
+}
+
+.group-chat-panel .group-chat-date-separator > span {
+  display: inline-block;
+  padding: 5px 12px;
+  background: #e2eaf5;
+  border-radius: 999px;
+  color: #536781;
+  font-size: 10px !important;
+  font-weight: 700;
+}
+
+.group-chat-panel .group-chat-entry .group-chat-message {
+  width: fit-content;
+  max-width: min(85%, 510px);
+}
+
+.group-chat-panel .group-chat-log {
+  scroll-behavior: auto;
+  overscroll-behavior: contain;
+}
+
+.group-chat-panel .group-chat-compose {
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 600px) {
+  .group-chat-panel .group-chat-history-actions {
+    justify-content: center;
+    text-align: center;
+  }
+
+  .group-chat-panel .group-chat-entry .group-chat-message {
+    max-width: 94%;
+  }
+}
