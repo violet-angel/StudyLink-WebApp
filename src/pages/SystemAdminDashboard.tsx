@@ -312,6 +312,116 @@ const suspendedUsers = users.filter(
 
         {data && summary && !error && (
           <>
+
+            {/* SYSTEM ADMIN QUICK OVERVIEW */}
+
+            <div className="admin-overview-grid">
+              <section className="admin-overview-card">
+                <h2>Account Overview</h2>
+
+                <div className="admin-account-summary">
+                  <div>
+                    <span>Active accounts</span>
+                    <strong>{activeUsers}</strong>
+                  </div>
+
+                  <div>
+                    <span>Suspended accounts</span>
+                    <strong>{suspendedUsers}</strong>
+                  </div>
+
+                  <div>
+                    <span>Total accounts</span>
+                    <strong>{users.length}</strong>
+                  </div>
+                </div>
+
+                {usersLoading ? (
+                  <p>Loading account information...</p>
+                ) : userError ? (
+                  <p role="alert">{userError}</p>
+                ) : suspendedUsers > 0 ? (
+                  <p className="admin-overview-notice">
+                    {suspendedUsers} account(s) currently suspended.
+                  </p>
+                ) : (
+                  <p className="admin-overview-notice">
+                    No suspended accounts.
+                  </p>
+                )}
+              </section>
+
+              <section className="admin-overview-card">
+                <h2>Quick Actions</h2>
+
+                <div className="admin-quick-actions">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTab('users');
+                      document.getElementById('admin-management-workspace')
+                        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }}
+                  >
+                    Manage Users
+                  </button>
+
+                  <Link to="/admin/academic">
+                    Academic Management
+                  </Link>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTab('groups');
+                      document.getElementById('admin-management-workspace')
+                        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }}
+                  >
+                    Review Study Groups
+                  </button>
+
+                  <Link to="/resources">
+                    View Resources
+                  </Link>
+                </div>
+              </section>
+            </div>
+
+            <section className="admin-recent-activity">
+              <div className="admin-recent-heading">
+                <h2>Recent Student Registrations</h2>
+                <span>Latest registered accounts</span>
+              </div>
+
+              <div className="admin-recent-list">
+                {data.recentUsers.length === 0 ? (
+                  <p>No recent registrations available.</p>
+                ) : (
+                  data.recentUsers
+                    .slice()
+                    .sort(
+                      (a, b) =>
+                        new Date(b.createdAt).getTime() -
+                        new Date(a.createdAt).getTime()
+                    )
+                    .slice(0, 5)
+                    .map((user) => (
+                      <div className="admin-recent-item" key={user.id}>
+                        <div>
+                          <strong>{user.name}</strong>
+                          <span>{user.email}</span>
+                        </div>
+
+                        <time dateTime={user.createdAt}>
+                          {new Date(user.createdAt).toLocaleDateString()}
+                        </time>
+                      </div>
+                    ))
+                )}
+              </div>
+            </section>
+
             <div className="sd-stats">
               {[
                 ['Registered students', summary.totalStudents],
@@ -463,7 +573,7 @@ const suspendedUsers = users.filter(
 
             {/* Compact management workspace */}
 
-            <section className="sd-panel">
+            <section className="sd-panel" id="admin-management-workspace">
 
               <div className="ad-tabs">
 
