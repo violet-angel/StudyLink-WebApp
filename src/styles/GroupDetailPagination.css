@@ -1,0 +1,69 @@
+
+/* STUDYLINK GROUP DETAILS ORGANIZATION */
+
+.group-detail-page .group-detail-search {
+  width: 100%;
+  margin: 10px 0 14px;
+}
+
+.group-detail-page .group-detail-search input {
+  display: block;
+  width: 100%;
+  min-height: 38px;
+  padding: 9px 12px;
+  border: 1px solid #cddbec;
+  border-radius: 9px;
+  background: #f8fbff;
+  color: #263b58;
+  font-size: 12px;
+  transition:
+    border-color .18s ease,
+    box-shadow .18s ease;
+}
+
+.group-detail-page .group-detail-search input:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, .12);
+}
+
+.group-detail-page .member-list,
+.group-detail-page .detail-card-grid {
+  min-width: 0;
+}
+
+.group-detail-page .member-list-card,
+.group-detail-page .detail-summary-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.group-detail-page .studylink-list-pagination {
+  margin-top: 16px;
+  margin-bottom: 0;
+  background: #f8fbff;
+  box-shadow: none;
+}
+
+.group-detail-page .studylink-list-pagination button {
+  cursor: pointer;
+}
+
+.group-detail-page .studylink-list-pagination button:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .group-detail-page .group-detail-search {
+    margin: 8px 0 12px;
+  }
+
+  .group-detail-page .group-detail-search input {
+    min-height: 40px;
+  }
+
+  .group-detail-page .studylink-list-pagination {
+    padding: 10px;
+  }
+}

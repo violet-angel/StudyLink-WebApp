@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Modal from '../components/Modal';
+import ListPagination, { useListPagination } from '../components/ListPagination';
+import '../styles/GroupDetailPagination.css';
 import { apiFetch } from '../lib/apiClient';
 import { addNotification } from '../lib/notifications';
 import * as mammoth from 'mammoth';
@@ -23,6 +25,9 @@ function GroupDetail() {
   const [membershipRequests, setMembershipRequests] = useState<any[]>([]);
   const [canReviewRequests, setCanReviewRequests] = useState(false);
   const [groupResources, setGroupResources] = useState<any[]>([]);
+  const [memberSearch, setMemberSearch] = useState('');
+  const [sessionSearch, setSessionSearch] = useState('');
+  const [resourceSearch, setResourceSearch] = useState('');
   const [groupMessages, setGroupMessages] = useState<any[]>([]);
   const [messageText, setMessageText] = useState('');
   const [messagesLoading, setMessagesLoading] = useState(false);
@@ -596,6 +601,69 @@ const handleDeleteGroupResource = async (resource: any) => {
     setJoinError('');
   };
 
+
+/* GROUP DETAILS - SEARCH AND PAGINATION */
+
+// Search members by name or email
+const filteredMembers = (group?.membersList || []).filter(
+  (member: any) => {
+    const search = memberSearch.trim().toLowerCase();
+
+    return (
+      !search ||
+      String(member.name || '').toLowerCase().includes(search) ||
+      String(member.email || '').toLowerCase().includes(search)
+    );
+  }
+);
+
+// Search sessions by title
+const filteredSessions = (group?.sessions || []).filter(
+  (session: any) => {
+    const search = sessionSearch.trim().toLowerCase();
+
+    return (
+      !search ||
+      String(session.title || '').toLowerCase().includes(search)
+    );
+  }
+);
+
+// Search resources by title, type or description
+const filteredGroupResources = groupResources.filter(
+  (resource: any) => {
+    const search = resourceSearch.trim().toLowerCase();
+
+    return (
+      !search ||
+      String(resource.title || '').toLowerCase().includes(search) ||
+      String(resource.type || resource.resourceType || '')
+        .toLowerCase().includes(search) ||
+      String(resource.description || '')
+        .toLowerCase().includes(search)
+    );
+  }
+);
+
+// Each section keeps its own page number
+const memberPagination = useListPagination(
+  filteredMembers,
+  10,
+  [id, memberSearch]
+);
+
+const sessionPagination = useListPagination(
+  filteredSessions,
+  6,
+  [id, sessionSearch]
+);
+
+const resourcePagination = useListPagination(
+  filteredGroupResources,
+  9,
+  [id, resourceSearch]
+);
+
   if (loading) {
     return (
       <section className="workspace-page">
@@ -747,9 +815,21 @@ const handleDeleteGroupResource = async (resource: any) => {
               <h2>Current members</h2>
               <span className="panel-pill">{group.membersList?.length || 0} saved</span>
             </div>
-            {group.membersList && group.membersList.length > 0 ? (
+
+            <div className="group-detail-search">
+              <input
+                type="search"
+                className="search-input"
+                placeholder="Search members by name or email..."
+                aria-label="Search group members"
+                value={memberSearch}
+                onChange={(e) => setMemberSearch(e.target.value)}
+              />
+            </div>
+
+            {filteredMembers.length > 0 ? (
               <div className="member-list">
-                {group.membersList.map((member: any) => (
+                {memberPagination.paginatedItems.map((member: any) => (
                   <article key={member.email} className="member-list-card">
                     <div>
                       <strong>{member.name}</strong>
@@ -762,8 +842,19 @@ const handleDeleteGroupResource = async (resource: any) => {
                 ))}
               </div>
             ) : (
-              <p>No members yet. Be the first to join.</p>
+              <p>
+                {memberSearch.trim()
+                  ? 'No members match your search.'
+                  : 'No members yet. Be the first to join.'}
+              </p>
             )}
+          <ListPagination
+            totalItems={filteredMembers.length}
+            page={memberPagination.page}
+            pageSize={10}
+            onPageChange={memberPagination.setPage}
+            label="members"
+          />  
           </section>
         </div>
 
@@ -772,6 +863,18 @@ const handleDeleteGroupResource = async (resource: any) => {
             <h2>Related sessions</h2>
             <span className="panel-pill">{group.sessions?.length || 0} sessions</span>
           </div>
+
+          <div className="group-detail-search">
+            <input
+              type="search"
+              className="search-input"
+              placeholder="Search related sessions..."
+              aria-label="Search related sessions"
+              value={sessionSearch}
+              onChange={(e) => setSessionSearch(e.target.value)}
+            />
+          </div>
+
 
 {canReviewRequests && (
   <section className="detail-panel">
@@ -830,8 +933,8 @@ const handleDeleteGroupResource = async (resource: any) => {
 )}
 
           <div className="detail-card-grid">
-            {(group.sessions || []).length > 0 ? (
-              group.sessions.map((session: any) => (
+            {filteredSessions.length > 0 ? (
+              sessionPagination.paginatedItems.map((session: any) => (
                 <article key={session.id} className="detail-summary-card">
                   <strong>{session.title}</strong>
                   <p>{session.startsAt ? new Date(session.startsAt).toLocaleString() : session.time || 'Time to be confirmed'}</p>
@@ -839,9 +942,20 @@ const handleDeleteGroupResource = async (resource: any) => {
                 </article>
               ))
             ) : (
-              <p>No related sessions found.</p>
+              <p>
+                {sessionSearch.trim()
+                  ? 'No sessions match your search.'
+                  : 'No related sessions found.'}
+              </p>
             )}
           </div>
+          <ListPagination
+            totalItems={filteredSessions.length}
+            page={sessionPagination.page}
+            pageSize={6}
+            onPageChange={sessionPagination.setPage}
+            label="sessions"
+          />
         </section>
       </div>
 
@@ -868,17 +982,33 @@ const handleDeleteGroupResource = async (resource: any) => {
         </button>
       </div>
 
+      <div className="group-detail-search">
+        <input
+          type="search"
+          className="search-input"
+          placeholder="Search resources by title, type or description..."
+          aria-label="Search shared resources"
+          value={resourceSearch}
+          onChange={(e) => setResourceSearch(e.target.value)}
+        />
+      </div>
+
+
       {resourceStatus && (
         <p className="resource-upload-status">
           {resourceStatus}
         </p>
       )}
 
-      {groupResources.length === 0 ? (
-        <p>No resources have been shared yet.</p>
+      {filteredGroupResources.length === 0 ? (
+        <p>
+          {resourceSearch.trim()
+            ? 'No resources match your search.'
+            : 'No resources have been shared yet.'}
+        </p>
       ) : (
         <div className="detail-card-grid">
-          {groupResources.map(resource => (
+          {resourcePagination.paginatedItems.map(resource => (
             <article
               key={resource.id}
               className="detail-summary-card"
@@ -928,10 +1058,20 @@ const handleDeleteGroupResource = async (resource: any) => {
                 )}
               </div>
             </article>
+
           ))}
         </div>
       )}
+
+      <ListPagination
+        totalItems={filteredGroupResources.length}
+        page={resourcePagination.page}
+        pageSize={9}
+        onPageChange={resourcePagination.setPage}
+        label="resources"
+      />
     </section>
+
   </div>
 )}
    
