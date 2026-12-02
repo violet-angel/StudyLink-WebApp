@@ -707,7 +707,7 @@ const filteredCourseResources = courseResources.filter((resource) =>
                 <strong>Schools</strong>
                 <ul>
                   
-{schools.map((s) => (
+{filteredSchools.map((s) => (
   <li key={s.id} className="academic-manage-row">
     {editingSchoolId === Number(s.id) ? (
       <div className="academic-edit-form">
@@ -772,7 +772,7 @@ const filteredCourseResources = courseResources.filter((resource) =>
                 <strong>Programs</strong>
                 <ul>
                   
-{programs.map((p) => (
+{filteredPrograms.map((p) => (
   <li key={p.id} className="academic-manage-row">
     {editingProgramId === Number(p.id) ? (
       <div className="academic-edit-form">
@@ -865,133 +865,133 @@ const filteredCourseResources = courseResources.filter((resource) =>
                 <strong>Courses</strong>
                 <ul>
                   
-{courses.map((c) => (
-  <li key={c.id} className="academic-manage-row">
-    {editingCourseId === Number(c.id) ? (
-      <div className="academic-edit-form">
-        <input
-          aria-label="Course code"
-          placeholder="Course code"
-          value={editingCourseCode}
-          onChange={(e) => setEditingCourseCode(e.target.value)}
-        />
+                  {filteredCourses.map((c) => (
+                    <li key={c.id} className="academic-manage-row">
+                      {editingCourseId === Number(c.id) ? (
+                        <div className="academic-edit-form">
+                          <input
+                            aria-label="Course code"
+                            placeholder="Course code"
+                            value={editingCourseCode}
+                            onChange={(e) => setEditingCourseCode(e.target.value)}
+                          />
 
-        <input
-          aria-label="Course name"
-          placeholder="Course name"
-          value={editingCourseTitle}
-          onChange={(e) => setEditingCourseTitle(e.target.value)}
-        />
+                          <input
+                            aria-label="Course name"
+                            placeholder="Course name"
+                            value={editingCourseTitle}
+                            onChange={(e) => setEditingCourseTitle(e.target.value)}
+                          />
 
-        <select
-          aria-label="Course program"
-          value={editingCourseProgramId}
-          onChange={(e) => setEditingCourseProgramId(e.target.value)}
-        >
-          <option value="">Choose program</option>
-          {programs.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
+                          <select
+                            aria-label="Course program"
+                            value={editingCourseProgramId}
+                            onChange={(e) => setEditingCourseProgramId(e.target.value)}
+                          >
+                            <option value="">Choose program</option>
+                            {programs.map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.name}
+                              </option>
+                            ))}
+                          </select>
 
-        <textarea
-          aria-label="Course description"
-          placeholder="Course description"
-          value={editingCourseDescription}
-          onChange={(e) => setEditingCourseDescription(e.target.value)}
-          rows={2}
-        />
+                          <textarea
+                            aria-label="Course description"
+                            placeholder="Course description"
+                            value={editingCourseDescription}
+                            onChange={(e) => setEditingCourseDescription(e.target.value)}
+                            rows={2}
+                          />
 
-        <button
-          type="button"
-          className="button button-primary"
-          disabled={courseBusy}
-          onClick={() => void handleUpdateCourse()}
-        >
-          Save
-        </button>
+                          <button
+                            type="button"
+                            className="button button-primary"
+                            disabled={courseBusy}
+                            onClick={() => void handleUpdateCourse()}
+                          >
+                            Save
+                          </button>
 
-        <button
-          type="button"
-          className="button button-secondary"
-          disabled={courseBusy}
-          onClick={cancelCourseEdit}
-        >
-          Cancel
-        </button>
-      </div>
-    ) : (
-      <div className="academic-manage-item">
-        <span>
-          <strong>{c.code}</strong> — {c.title}
-        </span>
+                          <button
+                            type="button"
+                            className="button button-secondary"
+                            disabled={courseBusy}
+                            onClick={cancelCourseEdit}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="academic-manage-item">
+                          <span>
+                            <strong>{c.code}</strong> — {c.title}
+                          </span>
 
-        <div className="academic-manage-actions">
-          <button
-            type="button"
-            className="button button-secondary"
-            disabled={courseBusy}
-            onClick={() => {
-              setEditingCourseId(Number(c.id));
-              setEditingCourseCode(c.code || '');
-              setEditingCourseTitle(c.title || '');
-              setEditingCourseDescription(c.description || '');
-              setEditingCourseProgramId(
-                String(c.program_id ?? c.programId ?? '')
-              );
-            }}
-          >
-            Edit
-          </button>
+                          <div className="academic-manage-actions">
+                            <button
+                              type="button"
+                              className="button button-secondary"
+                              disabled={courseBusy}
+                              onClick={() => {
+                                setEditingCourseId(Number(c.id));
+                                setEditingCourseCode(c.code || '');
+                                setEditingCourseTitle(c.title || '');
+                                setEditingCourseDescription(c.description || '');
+                                setEditingCourseProgramId(
+                                  String(c.program_id ?? c.programId ?? '')
+                                );
+                              }}
+                            >
+                              Edit
+                            </button>
 
-          <button
-            type="button"
-            className="button academic-delete-button"
-            disabled={courseBusy}
-            onClick={() =>
-              void handleDeleteCourse(Number(c.id), c.title)
-            }
-          >
-            Delete
-          </button>
-        </div>
-      </div>
-    )}
-  </li>
-))}
+                            <button
+                              type="button"
+                              className="button academic-delete-button"
+                              disabled={courseBusy}
+                              onClick={() =>
+                                void handleDeleteCourse(Number(c.id), c.title)
+                              }
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </li>
+                  ))}
 
                 </ul>
               </div>
               <div>
                 <strong>Course resources</strong>
                 <ul>
-                  {courseResources.map(r => (
-  <li key={r.id} style={{ marginBottom: 8 }}>
-    <strong>{r.title}</strong>
+                  {filteredCourseResources.map(r => (
+                    <li key={r.id} style={{ marginBottom: 8 }}>
+                      <strong>{r.title}</strong>
 
-    {r.url.includes('.private.blob.vercel-storage.com/') ? (
-      <button
-        type="button"
-        className="button button-secondary button-sm"
-        style={{ marginLeft: 8 }}
-        onClick={() => void downloadAcademicResource(r)}
-      >
-        Download
-      </button>
-    ) : (
-      <a
-        href={r.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        style={{ marginLeft: 8 }}
-      >
-        Open
-      </a>
-    )}
-  </li>
-))}
+                      {r.url.includes('.private.blob.vercel-storage.com/') ? (
+                        <button
+                          type="button"
+                          className="button button-secondary button-sm"
+                          style={{ marginLeft: 8 }}
+                          onClick={() => void downloadAcademicResource(r)}
+                        >
+                          Download
+                        </button>
+                      ) : (
+                        <a
+                          href={r.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ marginLeft: 8 }}
+                        >
+                          Open
+                        </a>
+                      )}
+                    </li>
+                  ))}
                 </ul>
               </div>
             </div>
