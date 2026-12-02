@@ -17,7 +17,7 @@ function AdminAcademic() {
   const [programBusyId, setProgramBusyId] =
   useState<number | null>(null);
   const [courses, setCourses] = useState<any[]>([]);
-
+  const [totalAcademicResources, setTotalAcademicResources] = useState<number | null>(null);
   const [schoolName, setSchoolName] = useState('');
   const [schoolId, setSchoolId] = useState('');
   const [programName, setProgramName] = useState('');
@@ -80,6 +80,25 @@ const resetAcademicPages = () => {
       const cRes = await apiFetch('/api/academic/courses');
       const cJson = await cRes.json();
       setCourses(cJson.courses || []);
+
+      try {
+        const resourceResponse = await apiFetch('/api/resources');
+
+        if (!resourceResponse.ok) {
+          throw new Error('Unable to load resource count');
+        }
+
+        const resourceData = await resourceResponse.json();
+
+        setTotalAcademicResources(
+          Array.isArray(resourceData.resources)
+            ? resourceData.resources.length
+            : null
+        );
+      } catch {
+        setTotalAcademicResources(null);
+      }
+
     } catch (err) {
       // ignore network errors for now
       setSchools([]);
@@ -627,6 +646,50 @@ const filteredCourseResources = courseResources.filter((resource) =>
 );
 
 
+/* ACADEMIC MANAGEMENT DASHBOARD */
+
+const academicStatistics = [
+  { label: 'Total Schools', value: schools.length, className: 'schools' },
+  { label: 'Total Programs', value: programs.length, className: 'programs' },
+  { label: 'Total Courses', value: courses.length, className: 'courses' },
+  {
+    label: 'Total Resources',
+    value: totalAcademicResources ?? '—',
+    className: 'resources'
+  }
+];
+
+const coursesBySchool = schools.map((school) => {
+  const schoolPrograms = programs.filter(
+    (program) =>
+      String(program.school_id ?? program.schoolId) === String(school.id)
+  );
+
+  const programIds = new Set(
+    schoolPrograms.map((program) => String(program.id))
+  );
+
+  const courseCount = courses.filter(
+    (course) =>
+      programIds.has(
+        String(course.program_id ?? course.programId)
+      )
+  ).length;
+
+  return {
+    id: school.id,
+    name: school.name,
+    count: courseCount
+  };
+}).sort((a, b) => b.count - a.count);
+
+const maxSchoolCourses = Math.max(
+  1,
+  ...coursesBySchool.map((school) => school.count)
+);
+
+
+
 /* ACADEMIC PAGINATION */
 
 function getPageInfo(kind: AcademicList, count: number) {
@@ -710,6 +773,65 @@ function renderAcademicPager(
         <div className="section-block">
           <h2>Academic Management</h2>
           <p className="page-description">Create schools, programs and courses.</p>
+        </div>
+
+                
+        {/* ACADEMIC MANAGEMENT OVERVIEW */}
+
+        <div className="academic-dashboard">
+          <div className="academic-dashboard-heading">
+            <h3>Academic Overview</h3>
+            <p>Live summary of academic records</p>
+          </div>
+
+          <div className="academic-stats-grid">
+            {academicStatistics.map((stat) => (
+              <div
+                key={stat.label}
+                className={`academic-stat-card ${stat.className}`}
+              >
+                <span>{stat.label}</span>
+                <strong>{stat.value}</strong>
+              </div>
+            ))}
+          </div>
+
+          <div className="academic-chart-panel">
+            <h3>Courses by School</h3>
+            <p>Distribution of courses across academic schools</p>
+
+            <div className="academic-chart-list">
+              {coursesBySchool.length === 0 ? (
+                <p>No schools available.</p>
+              ) : (
+                coursesBySchool.map((school) => (
+                  <div
+                    key={school.id}
+                    className="academic-chart-row"
+                  >
+                    <span className="academic-chart-label">
+                      {school.name}
+                    </span>
+
+                    <div
+                      className="academic-chart-track"
+                      role="img"
+                      aria-label={`${school.name}: ${school.count} courses`}
+                    >
+                      <div
+                        className="academic-chart-bar"
+                        style={{
+                          width: `${(school.count / maxSchoolCourses) * 100}%`
+                        }}
+                      />
+                    </div>
+
+                    <strong>{school.count}</strong>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
         </div>
 
         <div className="detail-layout">

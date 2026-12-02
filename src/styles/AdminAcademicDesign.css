@@ -526,3 +526,147 @@
     padding: 5px 8px;
   }
 }
+
+
+/* ACADEMIC MANAGEMENT DASHBOARD */
+
+.academic-admin-page .academic-dashboard {
+  display: grid;
+  gap: 14px;
+}
+
+.academic-admin-page .academic-dashboard-heading h3 {
+  margin: 0;
+  font-size: 17px;
+  color: #173b69;
+}
+
+.academic-admin-page .academic-dashboard-heading p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.academic-admin-page .academic-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.academic-admin-page .academic-stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 15px;
+  border: 1px solid #dbe6f3;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, .04);
+  border-bottom: 4px solid #2563eb;
+}
+
+.academic-admin-page .academic-stat-card span {
+  font-size: 12px;
+  font-weight: 600;
+  color: #536781;
+}
+
+.academic-admin-page .academic-stat-card strong {
+  font-size: 26px;
+  line-height: 1.1;
+  color: #153a65;
+}
+
+.academic-admin-page .academic-stat-card.programs {
+  border-bottom-color: #8b5cf6;
+}
+
+.academic-admin-page .academic-stat-card.courses {
+  border-bottom-color: #10b981;
+}
+
+.academic-admin-page .academic-stat-card.resources {
+  border-bottom-color: #f59e0b;
+}
+
+.academic-admin-page .academic-chart-panel {
+  padding: 17px;
+  border-radius: 12px;
+  border: 1px solid #dbe6f3;
+  background: #fff;
+}
+
+.academic-admin-page .academic-chart-panel h3 {
+  margin: 0 0 5px;
+  font-size: 14px;
+  color: #173b69;
+}
+
+.academic-admin-page .academic-chart-panel > p {
+  margin: 0 0 16px;
+  font-size: 11px;
+  color: #64748b;
+}
+
+.academic-admin-page .academic-chart-list {
+  display: grid;
+  gap: 12px;
+}
+
+.academic-admin-page .academic-chart-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 1fr) minmax(0, 3fr) 30px;
+  gap: 12px;
+  align-items: center;
+}
+
+.academic-admin-page .academic-chart-label {
+  font-size: 11px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.academic-admin-page .academic-chart-track {
+  height: 12px;
+  border-radius: 999px;
+  background: #edf2fa;
+  overflow: hidden;
+}
+
+.academic-admin-page .academic-chart-bar {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #2563eb, #10b981);
+  transition: width .3s ease;
+}
+
+.academic-admin-page .academic-chart-row > strong {
+  text-align: right;
+  font-size: 12px;
+  color: #173b69;
+}
+
+@media (max-width: 800px) {
+  .academic-admin-page .academic-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .academic-admin-page .academic-stats-grid {
+    gap: 8px;
+  }
+
+  .academic-admin-page .academic-stat-card {
+    padding: 11px;
+  }
+
+  .academic-admin-page .academic-stat-card strong {
+    font-size: 22px;
+  }
+
+  .academic-admin-page .academic-chart-row {
+    grid-template-columns: minmax(85px, 1fr) minmax(0, 2fr) 24px;
+    gap: 7px;
+  }
+}
