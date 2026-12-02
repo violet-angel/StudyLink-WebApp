@@ -2613,6 +2613,128 @@ app.post('/api/academic/programs', requireAuth, async (req, res) => {
   return res.status(201).json({ program: result.rows[0] });
 });
 
+
+/* EDIT ACADEMIC PROGRAM */
+
+app.patch('/api/academic/programs/:id', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') {
+    return res.status(403).json({
+      message: 'Admin permission required.'
+    });
+  }
+
+  const id = Number(req.params.id);
+  const schoolId = Number(req.body?.schoolId);
+  const name = String(req.body?.name || '').trim();
+
+  if (
+    !Number.isSafeInteger(id) || id <= 0 ||
+    !Number.isSafeInteger(schoolId) || schoolId <= 0 ||
+    !name
+  ) {
+    return res.status(400).json({
+      message: 'Enter a valid program name and select a school.'
+    });
+  }
+
+  try {
+    const result = await query(
+      `UPDATE programs p
+       SET name = $1, school_id = $2
+       WHERE p.id = $3
+         AND EXISTS (
+           SELECT 1 FROM schools s WHERE s.id = $2
+         )
+         AND NOT EXISTS (
+           SELECT 1 FROM programs other
+           WHERE other.id <> p.id
+             AND other.school_id = $2
+             AND LOWER(TRIM(other.name)) = LOWER($1)
+         )
+       RETURNING p.id, p.name, p.school_id, p.code`,
+      [name, schoolId, id]
+    );
+
+    if (result.rows.length) {
+      return res.json({
+        message: 'Program updated successfully.',
+        program: result.rows[0]
+      });
+    }
+
+    const existing = await query(
+      'SELECT id FROM programs WHERE id = $1',
+      [id]
+    );
+
+    return res.status(existing.rows.length ? 409 : 404).json({
+      message: existing.rows.length
+        ? 'Update blocked. Check the school or duplicate program name.'
+        : 'Program not found.'
+    });
+  } catch (error) {
+    console.error('PROGRAM UPDATE ERROR:', error);
+    return res.status(500).json({
+      message: 'Unable to update program.'
+    });
+  }
+});
+
+
+/* DELETE PROGRAM ONLY IF IT HAS NO COURSES */
+
+app.delete('/api/academic/programs/:id', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') {
+    return res.status(403).json({
+      message: 'Admin permission required.'
+    });
+  }
+
+  const id = Number(req.params.id);
+
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    return res.status(400).json({
+      message: 'Invalid program ID.'
+    });
+  }
+
+  try {
+    const result = await query(
+      `DELETE FROM programs p
+       WHERE p.id = $1
+         AND NOT EXISTS (
+           SELECT 1 FROM courses c
+           WHERE c.program_id = p.id
+         )
+       RETURNING p.id`,
+      [id]
+    );
+
+    if (result.rows.length) {
+      return res.json({
+        message: 'Program deleted successfully.'
+      });
+    }
+
+    const existing = await query(
+      'SELECT id FROM programs WHERE id = $1',
+      [id]
+    );
+
+    return res.status(existing.rows.length ? 409 : 404).json({
+      message: existing.rows.length
+        ? 'Cannot delete a program containing courses.'
+        : 'Program not found.'
+    });
+  } catch (error) {
+    console.error('PROGRAM DELETE ERROR:', error);
+
+    return res.status(409).json({
+      message: 'Cannot delete this program while related records exist.'
+    });
+  }
+});
+
 app.get('/api/academic/courses', requireAuth, async (req, res) => {
   const programId = req.query.programId ? Number(req.query.programId) : null;
   let result;

@@ -10,6 +10,12 @@ const [editingSchoolName, setEditingSchoolName] = useState('');
 const [schoolBusyId, setSchoolBusyId] =
   useState<number | null>(null);
   const [programs, setPrograms] = useState<any[]>([]);
+  const [editingProgramId, setEditingProgramId] =
+  useState<number | null>(null);
+const [editingProgramName, setEditingProgramName] = useState('');
+const [editingProgramSchoolId, setEditingProgramSchoolId] = useState('');
+const [programBusyId, setProgramBusyId] =
+  useState<number | null>(null);
   const [courses, setCourses] = useState<any[]>([]);
 
   const [schoolName, setSchoolName] = useState('');
@@ -137,6 +143,86 @@ async function handleDeleteSchool(id: number, name: string) {
       // noop
     }
   }
+
+
+async function handleUpdateProgram() {
+  if (
+    editingProgramId === null ||
+    !editingProgramName.trim() ||
+    !editingProgramSchoolId
+  ) {
+    alert('Enter a program name and select a school.');
+    return;
+  }
+
+  setProgramBusyId(editingProgramId);
+
+  try {
+    const response = await apiFetch(
+      `/api/academic/programs/${editingProgramId}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({
+          name: editingProgramName.trim(),
+          schoolId: Number(editingProgramSchoolId)
+        })
+      }
+    );
+
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(result.message || 'Update failed.');
+    }
+
+    setEditingProgramId(null);
+    setEditingProgramName('');
+    setEditingProgramSchoolId('');
+
+    await refresh();
+    alert('Program updated successfully.');
+  } catch (error) {
+    alert(
+      error instanceof Error
+        ? error.message
+        : 'Unable to update program.'
+    );
+  } finally {
+    setProgramBusyId(null);
+  }
+}
+
+async function handleDeleteProgram(id: number, name: string) {
+  if (!window.confirm(`Delete program "${name}" permanently?`)) {
+    return;
+  }
+
+  setProgramBusyId(id);
+
+  try {
+    const response = await apiFetch(
+      `/api/academic/programs/${id}`,
+      { method: 'DELETE' }
+    );
+
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(result.message || 'Deletion failed.');
+    }
+
+    await refresh();
+    alert('Program deleted successfully.');
+  } catch (error) {
+    alert(
+      error instanceof Error
+        ? error.message
+        : 'Unable to delete program.'
+    );
+  } finally {
+    setProgramBusyId(null);
+  }
+}
 
   async function handleAddCourse() {
   if (!programId || !courseCode.trim() || !courseName.trim()) {
@@ -452,7 +538,94 @@ async function handleAddResource() {
               <div>
                 <strong>Programs</strong>
                 <ul>
-                  {programs.map((p) => <li key={p.id}>{p.name} — {p.schoolId}</li>)}
+                  
+{programs.map((p) => (
+  <li key={p.id} className="academic-manage-row">
+    {editingProgramId === Number(p.id) ? (
+      <div className="academic-edit-form">
+        <input
+          aria-label="Program name"
+          value={editingProgramName}
+          onChange={(e) => setEditingProgramName(e.target.value)}
+        />
+
+        <select
+          aria-label="Program school"
+          value={editingProgramSchoolId}
+          onChange={(e) => setEditingProgramSchoolId(e.target.value)}
+        >
+          <option value="">Choose school</option>
+          {schools.map((school) => (
+            <option key={school.id} value={school.id}>
+              {school.name}
+            </option>
+          ))}
+        </select>
+
+        <button
+          type="button"
+          className="button button-primary"
+          disabled={programBusyId !== null}
+          onClick={() => void handleUpdateProgram()}
+        >
+          Save
+        </button>
+
+        <button
+          type="button"
+          className="button button-secondary"
+          disabled={programBusyId !== null}
+          onClick={() => {
+            setEditingProgramId(null);
+            setEditingProgramName('');
+            setEditingProgramSchoolId('');
+          }}
+        >
+          Cancel
+        </button>
+      </div>
+    ) : (
+      <div className="academic-manage-item">
+        <span>
+          <strong>{p.name}</strong>
+          {' — '}
+          {schools.find(
+            (s) => Number(s.id) === Number(p.school_id ?? p.schoolId)
+          )?.name || 'Unknown school'}
+        </span>
+
+        <div className="academic-manage-actions">
+          <button
+            type="button"
+            className="button button-secondary"
+            disabled={programBusyId !== null}
+            onClick={() => {
+              setEditingProgramId(Number(p.id));
+              setEditingProgramName(p.name);
+              setEditingProgramSchoolId(
+                String(p.school_id ?? p.schoolId ?? '')
+              );
+            }}
+          >
+            Edit
+          </button>
+
+          <button
+            type="button"
+            className="button academic-delete-button"
+            disabled={programBusyId !== null}
+            onClick={() =>
+              void handleDeleteProgram(Number(p.id), p.name)
+            }
+          >
+            Delete
+          </button>
+        </div>
+      </div>
+    )}
+  </li>
+))}
+
                 </ul>
               </div>
               <div>
