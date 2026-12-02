@@ -33,6 +33,29 @@ function AdminAcademic() {
   const [academicSearch, setAcademicSearch] = useState('');
   const [filterSchoolId, setFilterSchoolId] = useState('');
   const [filterProgramId, setFilterProgramId] = useState('');
+
+type AcademicList = 'schools' | 'programs' | 'courses' | 'resources';
+
+const PAGE_SIZE = 10;
+
+const [academicPages, setAcademicPages] = useState<
+  Record<AcademicList, number>
+>({
+  schools: 1,
+  programs: 1,
+  courses: 1,
+  resources: 1
+});
+
+const resetAcademicPages = () => {
+  setAcademicPages({
+    schools: 1,
+    programs: 1,
+    courses: 1,
+    resources: 1
+  });
+};
+
   const [editingCourseId, setEditingCourseId] = useState<number | null>(null);
   const [editingCourseCode, setEditingCourseCode] = useState('');
   const [editingCourseTitle, setEditingCourseTitle] = useState('');
@@ -590,6 +613,9 @@ const filteredCourses = courses.filter((course) => {
   );
 });
 
+useEffect(() => {
+  resetAcademicPages();
+}, [academicSearch, filterSchoolId, filterProgramId, selectedCourseId]);
 const filteredCourseResources = courseResources.filter((resource) =>
   matchesSearch(
     resource.title,
@@ -599,6 +625,84 @@ const filteredCourseResources = courseResources.filter((resource) =>
     resource.url
   )
 );
+
+
+/* ACADEMIC PAGINATION */
+
+function getPageInfo(kind: AcademicList, count: number) {
+  const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
+
+  const page = Math.min(
+    Math.max(1, academicPages[kind]),
+    totalPages
+  );
+
+  return {
+    page,
+    totalPages,
+    start: (page - 1) * PAGE_SIZE,
+    end: Math.min(page * PAGE_SIZE, count)
+  };
+}
+
+function pageItems<T>(items: T[], kind: AcademicList): T[] {
+  const { start, end } = getPageInfo(kind, items.length);
+  return items.slice(start, end);
+}
+
+function renderAcademicPager(
+  kind: AcademicList,
+  matching: number,
+  total: number
+) {
+  const { page, totalPages, start, end } =
+    getPageInfo(kind, matching);
+
+  return (
+    <div className="academic-pagination">
+      <span className="academic-pagination-count">
+        {matching === 0
+          ? `0 of ${total} records`
+          : `Showing ${start + 1}–${end} of ${matching} matches`}
+        {matching !== total ? ` (${total} total)` : ''}
+      </span>
+
+      {totalPages > 1 && (
+        <div className="academic-pagination-actions">
+          <button
+            type="button"
+            className="button button-secondary"
+            disabled={page === 1}
+            onClick={() =>
+              setAcademicPages((previous) => ({
+                ...previous,
+                [kind]: Math.max(1, page - 1)
+              }))
+            }
+          >
+            Previous
+          </button>
+
+          <span>Page {page} of {totalPages}</span>
+
+          <button
+            type="button"
+            className="button button-secondary"
+            disabled={page === totalPages}
+            onClick={() =>
+              setAcademicPages((previous) => ({
+                ...previous,
+                [kind]: Math.min(totalPages, page + 1)
+              }))
+            }
+          >
+            Next
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
 
   return (
     <section className="workspace-page academic-admin-page">
@@ -717,9 +821,10 @@ const filteredCourseResources = courseResources.filter((resource) =>
             <div className="academic-data-list">
               <div>
                 <strong>Schools</strong>
+                {renderAcademicPager('schools', filteredSchools.length, schools.length)}
                 <ul>
                   
-{filteredSchools.map((s) => (
+{pageItems(filteredSchools, 'schools').map((s) => (
   <li key={s.id} className="academic-manage-row">
     {editingSchoolId === Number(s.id) ? (
       <div className="academic-edit-form">
@@ -782,9 +887,10 @@ const filteredCourseResources = courseResources.filter((resource) =>
               </div>
               <div>
                 <strong>Programs</strong>
+                {renderAcademicPager('programs', filteredPrograms.length, programs.length)}
                 <ul>
                   
-{filteredPrograms.map((p) => (
+{pageItems(filteredPrograms, 'programs').map((p) => (
   <li key={p.id} className="academic-manage-row">
     {editingProgramId === Number(p.id) ? (
       <div className="academic-edit-form">
@@ -875,9 +981,10 @@ const filteredCourseResources = courseResources.filter((resource) =>
               </div>
               <div>
                 <strong>Courses</strong>
+                {renderAcademicPager('courses', filteredCourses.length, courses.length)}
                 <ul>
                   
-                  {filteredCourses.map((c) => (
+                  {pageItems(filteredCourses, 'courses').map((c) => (
                     <li key={c.id} className="academic-manage-row">
                       {editingCourseId === Number(c.id) ? (
                         <div className="academic-edit-form">
@@ -978,8 +1085,13 @@ const filteredCourseResources = courseResources.filter((resource) =>
               </div>
               <div>
                 <strong>Course resources</strong>
+                {renderAcademicPager(
+                  'resources',
+                  filteredCourseResources.length,
+                  courseResources.length
+                )}
                 <ul>
-                  {filteredCourseResources.map(r => (
+                  {pageItems(filteredCourseResources, 'resources').map(r => (
                     <li key={r.id} style={{ marginBottom: 8 }}>
                       <strong>{r.title}</strong>
 

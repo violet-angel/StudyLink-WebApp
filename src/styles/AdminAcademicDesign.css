@@ -474,3 +474,55 @@
     padding: 10px;
   }
 }
+
+
+/* ACADEMIC MANAGEMENT PAGINATION */
+
+.academic-admin-page .academic-pagination {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px 0;
+  margin-bottom: 8px;
+  border-bottom: 1px solid #dbe6f3;
+}
+
+.academic-admin-page .academic-pagination-count {
+  font-size: 11px;
+  color: #536781;
+  font-weight: 600;
+}
+
+.academic-admin-page .academic-pagination-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.academic-admin-page .academic-pagination-actions span {
+  font-size: 11px;
+  font-weight: 700;
+  color: #16477c;
+}
+
+.academic-admin-page .academic-pagination-actions .button {
+  min-height: 28px;
+  padding: 5px 10px;
+  font-size: 10px;
+}
+
+.academic-admin-page .academic-pagination-actions .button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .academic-admin-page .academic-pagination-actions {
+    gap: 5px;
+  }
+
+  .academic-admin-page .academic-pagination-actions .button {
+    padding: 5px 8px;
+  }
+}
