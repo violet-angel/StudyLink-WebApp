@@ -2470,6 +2470,121 @@ app.post('/api/academic/schools', requireAuth, async (req, res) => {
   return res.status(201).json({ school: result.rows[0] });
 });
 
+
+/* EDIT SCHOOL - ADMIN ONLY */
+
+app.patch('/api/academic/schools/:id', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') {
+    return res.status(403).json({
+      message: 'Admin permission required.'
+    });
+  }
+
+  const id = Number(req.params.id);
+  const name = String(req.body?.name || '').trim();
+
+  if (!Number.isSafeInteger(id) || id <= 0 || !name) {
+    return res.status(400).json({
+      message: 'Enter a valid school name.'
+    });
+  }
+
+  try {
+    const duplicate = await query(
+      `SELECT id FROM schools
+       WHERE LOWER(name) = LOWER($1)
+       AND id <> $2
+       LIMIT 1`,
+      [name, id]
+    );
+
+    if (duplicate.rows.length) {
+      return res.status(409).json({
+        message: 'Another school already has this name.'
+      });
+    }
+
+    const result = await query(
+      `UPDATE schools
+       SET name = $1
+       WHERE id = $2
+       RETURNING id, name, short_code`,
+      [name, id]
+    );
+
+    if (!result.rows.length) {
+      return res.status(404).json({
+        message: 'School not found.'
+      });
+    }
+
+    return res.json({
+      message: 'School updated successfully.',
+      school: result.rows[0]
+    });
+  } catch (error) {
+    console.error('SCHOOL UPDATE ERROR:', error);
+    return res.status(500).json({
+      message: 'Unable to update school.'
+    });
+  }
+});
+
+
+/* DELETE SCHOOL - BLOCK WHEN RELATED RECORDS EXIST */
+
+app.delete('/api/academic/schools/:id', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') {
+    return res.status(403).json({
+      message: 'Admin permission required.'
+    });
+  }
+
+  const id = Number(req.params.id);
+
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    return res.status(400).json({
+      message: 'Invalid school ID.'
+    });
+  }
+
+  try {
+    const result = await query(
+      `DELETE FROM schools s
+       WHERE s.id = $1
+       AND NOT EXISTS (
+         SELECT 1 FROM programs p
+         WHERE p.school_id = s.id
+       )
+       RETURNING s.id`,
+      [id]
+    );
+
+    if (!result.rows.length) {
+      const existing = await query(
+        'SELECT id FROM schools WHERE id = $1',
+        [id]
+      );
+
+      return res.status(existing.rows.length ? 409 : 404).json({
+        message: existing.rows.length
+          ? 'Cannot delete this school because it contains programs.'
+          : 'School not found.'
+      });
+    }
+
+    return res.json({
+      message: 'School deleted successfully.'
+    });
+  } catch (error) {
+    console.error('SCHOOL DELETE ERROR:', error);
+    return res.status(409).json({
+      message: 'Cannot delete this school while related records exist.'
+    });
+  }
+});
+
+
 app.get('/api/academic/programs', requireAuth, async (req, res) => {
   const schoolId = req.query.schoolId ? Number(req.query.schoolId) : null;
   let result;

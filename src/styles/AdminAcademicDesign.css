@@ -363,3 +363,51 @@
     transform: none;
   }
 }
+
+
+/* SCHOOL MANAGEMENT CONTROLS */
+
+.academic-admin-page .academic-manage-row {
+  list-style: none;
+  padding: 9px 0;
+}
+
+.academic-admin-page .academic-manage-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.academic-admin-page .academic-manage-actions,
+.academic-admin-page .academic-edit-form {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.academic-admin-page .academic-manage-actions .button,
+.academic-admin-page .academic-edit-form .button {
+  width: auto;
+  min-height: 28px;
+  padding: 5px 10px;
+  font-size: 10px;
+}
+
+.academic-admin-page .academic-edit-form input {
+  flex: 1 1 150px;
+  margin-bottom: 0 !important;
+}
+
+.academic-admin-page .academic-delete-button {
+  background: #fff1f2;
+  color: #be123c;
+  border: 1px solid #fecdd3;
+}
+
+.academic-admin-page .academic-delete-button:hover:not(:disabled) {
+  background: #be123c;
+  color: white;
+}

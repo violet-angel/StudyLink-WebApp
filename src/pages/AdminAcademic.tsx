@@ -4,6 +4,11 @@ import '../styles/AdminAcademicDesign.css';
 
 function AdminAcademic() {
   const [schools, setSchools] = useState<any[]>([]);
+  const [editingSchoolId, setEditingSchoolId] =
+  useState<number | null>(null);
+const [editingSchoolName, setEditingSchoolName] = useState('');
+const [schoolBusyId, setSchoolBusyId] =
+  useState<number | null>(null);
   const [programs, setPrograms] = useState<any[]>([]);
   const [courses, setCourses] = useState<any[]>([]);
 
@@ -55,6 +60,71 @@ function AdminAcademic() {
       // noop
     }
   }
+
+
+async function handleUpdateSchool() {
+  if (editingSchoolId === null || !editingSchoolName.trim()) {
+    alert('Enter a school name.');
+    return;
+  }
+
+  setSchoolBusyId(editingSchoolId);
+
+  try {
+    const response = await apiFetch(
+      `/api/academic/schools/${editingSchoolId}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({
+          name: editingSchoolName.trim()
+        })
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.message || 'Update failed.');
+    }
+
+    setEditingSchoolId(null);
+    setEditingSchoolName('');
+    await refresh();
+    alert('School updated successfully.');
+  } catch (error) {
+    alert(error instanceof Error ? error.message : 'Update failed.');
+  } finally {
+    setSchoolBusyId(null);
+  }
+}
+
+async function handleDeleteSchool(id: number, name: string) {
+  if (!window.confirm(`Delete "${name}" permanently?`)) {
+    return;
+  }
+
+  setSchoolBusyId(id);
+
+  try {
+    const response = await apiFetch(
+      `/api/academic/schools/${id}`,
+      { method: 'DELETE' }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.message || 'Deletion failed.');
+    }
+
+    await refresh();
+    alert('School deleted successfully.');
+  } catch (error) {
+    alert(error instanceof Error ? error.message : 'Deletion failed.');
+  } finally {
+    setSchoolBusyId(null);
+  }
+}
 
   async function handleAddProgram() {
     if (!programName || !schoolId) return;
@@ -317,7 +387,66 @@ async function handleAddResource() {
               <div>
                 <strong>Schools</strong>
                 <ul>
-                  {schools.map((s) => <li key={s.id}>{s.name} ({s.id})</li>)}
+                  
+{schools.map((s) => (
+  <li key={s.id} className="academic-manage-row">
+    {editingSchoolId === Number(s.id) ? (
+      <div className="academic-edit-form">
+        <input
+          aria-label="School name"
+          value={editingSchoolName}
+          onChange={(e) => setEditingSchoolName(e.target.value)}
+        />
+
+        <button
+          type="button"
+          className="button button-primary"
+          disabled={schoolBusyId !== null}
+          onClick={() => void handleUpdateSchool()}
+        >
+          Save
+        </button>
+
+        <button
+          type="button"
+          className="button button-secondary"
+          onClick={() => setEditingSchoolId(null)}
+        >
+          Cancel
+        </button>
+      </div>
+    ) : (
+      <div className="academic-manage-item">
+        <span>{s.name}</span>
+
+        <div className="academic-manage-actions">
+          <button
+            type="button"
+            className="button button-secondary"
+            onClick={() => {
+              setEditingSchoolId(Number(s.id));
+              setEditingSchoolName(s.name);
+            }}
+          >
+            Edit
+          </button>
+
+          <button
+            type="button"
+            className="button academic-delete-button"
+            disabled={schoolBusyId !== null}
+            onClick={() =>
+              void handleDeleteSchool(Number(s.id), s.name)
+            }
+          >
+            Delete
+          </button>
+        </div>
+      </div>
+    )}
+  </li>
+))}
+
                 </ul>
               </div>
               <div>
