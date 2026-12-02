@@ -6,15 +6,15 @@ function AdminAcademic() {
   const [schools, setSchools] = useState<any[]>([]);
   const [editingSchoolId, setEditingSchoolId] =
   useState<number | null>(null);
-const [editingSchoolName, setEditingSchoolName] = useState('');
-const [schoolBusyId, setSchoolBusyId] =
+  const [editingSchoolName, setEditingSchoolName] = useState('');
+  const [schoolBusyId, setSchoolBusyId] =
   useState<number | null>(null);
   const [programs, setPrograms] = useState<any[]>([]);
   const [editingProgramId, setEditingProgramId] =
   useState<number | null>(null);
-const [editingProgramName, setEditingProgramName] = useState('');
-const [editingProgramSchoolId, setEditingProgramSchoolId] = useState('');
-const [programBusyId, setProgramBusyId] =
+  const [editingProgramName, setEditingProgramName] = useState('');
+  const [editingProgramSchoolId, setEditingProgramSchoolId] = useState('');
+  const [programBusyId, setProgramBusyId] =
   useState<number | null>(null);
   const [courses, setCourses] = useState<any[]>([]);
 
@@ -30,6 +30,9 @@ const [programBusyId, setProgramBusyId] =
   const [resFile, setResFile] = useState<File | null>(null);
   const [resUploading, setResUploading] = useState(false);
   const [courseResources, setCourseResources] = useState<any[]>([]);
+  const [academicSearch, setAcademicSearch] = useState('');
+  const [filterSchoolId, setFilterSchoolId] = useState('');
+  const [filterProgramId, setFilterProgramId] = useState('');
   const [editingCourseId, setEditingCourseId] = useState<number | null>(null);
   const [editingCourseCode, setEditingCourseCode] = useState('');
   const [editingCourseTitle, setEditingCourseTitle] = useState('');
@@ -517,6 +520,85 @@ async function handleAddResource() {
   }
 }
 
+  
+/* ACADEMIC MANAGEMENT SEARCH AND FILTERS */
+
+const searchText = academicSearch.trim().toLowerCase();
+
+const matchesSearch = (...values: unknown[]) =>
+  !searchText ||
+  values.some((value) =>
+    String(value ?? '').toLowerCase().includes(searchText)
+  );
+
+const getProgramSchoolId = (program: any) =>
+  String(program.school_id ?? program.schoolId ?? '');
+
+const getCourseProgramId = (course: any) =>
+  String(course.program_id ?? course.programId ?? '');
+
+const programsForSelectedSchool = programs.filter((program) =>
+  !filterSchoolId ||
+  getProgramSchoolId(program) === filterSchoolId
+);
+
+const filteredSchools = schools.filter((school) =>
+  (!filterSchoolId || String(school.id) === filterSchoolId) &&
+  matchesSearch(school.name, school.short_code, school.id)
+);
+
+const filteredPrograms = programs.filter((program) =>
+  (!filterSchoolId ||
+    getProgramSchoolId(program) === filterSchoolId) &&
+  (!filterProgramId ||
+    String(program.id) === filterProgramId) &&
+  matchesSearch(
+    program.name,
+    program.code,
+    schools.find(
+      (school) =>
+        String(school.id) === getProgramSchoolId(program)
+    )?.name
+  )
+);
+
+const filteredCourses = courses.filter((course) => {
+  const linkedProgram = programs.find(
+    (program) =>
+      String(program.id) === getCourseProgramId(course)
+  );
+
+  const schoolMatches =
+    !filterSchoolId ||
+    (linkedProgram !== undefined &&
+      getProgramSchoolId(linkedProgram) === filterSchoolId);
+
+  const programMatches =
+    !filterProgramId ||
+    getCourseProgramId(course) === filterProgramId;
+
+  return (
+    schoolMatches &&
+    programMatches &&
+    matchesSearch(
+      course.code,
+      course.title,
+      course.name,
+      course.description,
+      linkedProgram?.name
+    )
+  );
+});
+
+const filteredCourseResources = courseResources.filter((resource) =>
+  matchesSearch(
+    resource.title,
+    resource.resource_type,
+    resource.resourceType,
+    resource.description,
+    resource.url
+  )
+);
 
   return (
     <section className="workspace-page academic-admin-page">
@@ -563,6 +645,62 @@ async function handleAddResource() {
           </div>
 
           <aside className="detail-panel academic-current-data">
+
+<div className="academic-filter-panel">
+  <label htmlFor="academic-search">Search academic records</label>
+
+  <input
+    id="academic-search"
+    type="search"
+    placeholder="Search name, code or resource..."
+    value={academicSearch}
+    onChange={(e) => setAcademicSearch(e.target.value)}
+  />
+
+  <div className="academic-filter-grid">
+    <select
+      aria-label="Filter by school"
+      value={filterSchoolId}
+      onChange={(e) => {
+        setFilterSchoolId(e.target.value);
+        setFilterProgramId('');
+      }}
+    >
+      <option value="">All schools</option>
+      {schools.map((school) => (
+        <option key={school.id} value={school.id}>
+          {school.name}
+        </option>
+      ))}
+    </select>
+
+    <select
+      aria-label="Filter by program"
+      value={filterProgramId}
+      onChange={(e) => setFilterProgramId(e.target.value)}
+    >
+      <option value="">All programs</option>
+      {programsForSelectedSchool.map((program) => (
+        <option key={program.id} value={program.id}>
+          {program.name}
+        </option>
+      ))}
+    </select>
+  </div>
+
+  <button
+    type="button"
+    className="button button-secondary academic-clear-filters"
+    onClick={() => {
+      setAcademicSearch('');
+      setFilterSchoolId('');
+      setFilterProgramId('');
+    }}
+  >
+    Clear Filters
+  </button>
+</div>
+
             <h3>Current data</h3>
             <div className="academic-data-list">
               <div>
