@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useEffect, useMemo, useState } from 'react';
 import { apiFetch } from '../lib/apiClient';
+import ListPagination, { useListPagination } from '../components/ListPagination';
 
 type Classmate = {
   id: number;
@@ -131,6 +132,11 @@ function DiscoverClassmates() {
     selectedCourse,
     selectedSection
   ]);
+  const classmatePagination = useListPagination(
+  filteredStudents,
+  12,
+  [searchTerm, selectedCourse, selectedSection]
+);
 
   const sharedCourseMatches = classmates.filter(
     student => (student.sharedCourses || []).length > 0
@@ -261,7 +267,7 @@ function DiscoverClassmates() {
 
         {!loading && !error && (
           <div className="students-grid classmates-grid">
-            {filteredStudents.map(student => (
+            {classmatePagination.paginatedItems.map(student => (
               <article
                 key={student.id}
                 className="student-card network-card"
@@ -340,7 +346,16 @@ function DiscoverClassmates() {
             ))}
           </div>
         )}
-
+ 
+        {!loading && !error && (
+          <ListPagination
+            totalItems={filteredStudents.length}
+            page={classmatePagination.page}
+            pageSize={12}
+            onPageChange={classmatePagination.setPage}
+            label="classmates"
+          />
+        )}
         {selectedStudent && (
           <div className="workspace-loading-card">
             <h2>{selectedStudent.name}</h2>

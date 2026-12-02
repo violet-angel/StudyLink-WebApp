@@ -1,9 +1,11 @@
+import ListPagination, { useListPagination } from '../components/ListPagination';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Modal from '../components/Modal';
 import { apiFetch } from '../lib/apiClient';
 import { addNotification } from '../lib/notifications';
 import { getStoredUser } from '../lib/session';
+
 
 interface StudyGroup {
   id: number;
@@ -106,6 +108,11 @@ const loadGroups = async () => {
   const filteredGroups = selectedFilter === 'All courses'
     ? groups
     : groups.filter((group) => group.courseCode === selectedFilter);
+    const groupPagination = useListPagination(
+  filteredGroups,
+  9,
+  [selectedFilter]
+);
 
   const resetGroupForm = () => {
     setEditingGroupId(null);
@@ -560,7 +567,7 @@ const handleExitGroup = async (group: StudyGroup) => {
           </div>
         ) : (
           <div className="groups-grid elevated-groups-grid">
-            {filteredGroups.map((group) => (
+            {groupPagination.paginatedItems.map((group) => (
               <article key={group.id} className="group-card polished-group-card" style={{ position: 'relative' }}>
                 
                 {group.image ? (
@@ -659,6 +666,15 @@ const handleExitGroup = async (group: StudyGroup) => {
         )}
       </div>
 
+      {!loading && (
+  <ListPagination
+    totalItems={filteredGroups.length}
+    page={groupPagination.page}
+    pageSize={9}
+    onPageChange={groupPagination.setPage}
+    label="study groups"
+  />
+)}
       <Modal
         open={Boolean(pendingJoinGroup)}
         title="Confirm group join"

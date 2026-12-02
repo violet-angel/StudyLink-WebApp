@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { apiFetch } from '../lib/apiClient';
+import ListPagination, { useListPagination } from '../components/ListPagination';
 import { buildMergedCourses, saveSupplementalEnrollmentCode } from '../lib/studylinkContent';
 
 function Courses() {
@@ -44,7 +45,11 @@ function Courses() {
     });
   }, [courses, searchTerm, selectedProgram, selectedSchool]);
 
-  
+  const coursePagination = useListPagination(
+  filteredCourses,
+  12,
+  [searchTerm, selectedSchool, selectedProgram]
+); 
   const handleEnroll = async (course: any) => { 
     console.log('ENROLL CLICKED:', course);
     console.log('COURSE ID:', course.id);
@@ -153,7 +158,7 @@ function Courses() {
           </div>
         ) : (
           <div className="course-showcase-grid">
-            {filteredCourses.map((course) => (
+            {coursePagination.paginatedItems.map((course) => (
               <article key={`${course.code}-${course.id}`} className="course-showcase-card">
                 <img className="course-image" src={course.image} alt={course.title} loading="lazy" />
                 <div className="course-card-body">
@@ -220,6 +225,15 @@ function Courses() {
               </article>
             ))}
           </div>
+        )}
+        {!loading && (
+          <ListPagination
+            totalItems={filteredCourses.length}
+            page={coursePagination.page}
+            pageSize={12}
+            onPageChange={coursePagination.setPage}
+            label="courses"
+          />
         )}
       </div>
     </section>

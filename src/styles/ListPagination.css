@@ -1,0 +1,67 @@
+
+/* SHARED STUDYLINK PAGINATION */
+
+.studylink-list-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  width: 100%;
+  margin: 14px 0;
+  padding: 12px 16px;
+  background: #fff;
+  border: 1px solid #dbe6f3;
+  border-radius: 11px;
+}
+
+.studylink-list-pagination .pagination-count {
+  font-size: 12px;
+  font-weight: 600;
+  color: #536781;
+}
+
+.studylink-list-pagination .pagination-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.studylink-list-pagination .pagination-actions span {
+  font-size: 11px;
+  font-weight: 700;
+  color: #174b82;
+  white-space: nowrap;
+}
+
+.studylink-list-pagination .pagination-actions button {
+  width: auto;
+  min-height: 32px;
+  padding: 6px 12px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.studylink-list-pagination .pagination-actions button:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.studylink-list-pagination .pagination-actions button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .studylink-list-pagination {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    padding: 11px;
+  }
+
+  .studylink-list-pagination .pagination-actions {
+    justify-content: center;
+    width: 100%;
+    gap: 7px;
+  }
+}

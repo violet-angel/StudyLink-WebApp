@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { apiFetch } from '../lib/apiClient';
 import { addNotification } from '../lib/notifications';
+import ListPagination, { useListPagination } from '../components/ListPagination';
 
 interface Session {
   id: number;
@@ -75,6 +76,10 @@ const [savingAttendanceUserId, setSavingAttendanceUserId] = useState<number | nu
     loadSessions();
   }, []);
 
+  const sessionPagination = useListPagination(
+  sessions,
+  10
+);
   const upcomingCount = useMemo(
     () => sessions.filter((session) => session.status !== 'Completed').length,
     [sessions],
@@ -387,7 +392,7 @@ const markAttendance = async (
           </div>
         ) : (
           <div className="sessions-list session-board">
-            {sessions.map((session) => (
+            {sessionPagination.paginatedItems.map((session) => (
  
               <article key={session.id} className="session-card polished-session-card">
                 <div className="session-date-block">
@@ -532,6 +537,15 @@ const markAttendance = async (
           </div>
         )}
 
+{!loading && (
+  <ListPagination
+    totalItems={sessions.length}
+    page={sessionPagination.page}
+    pageSize={10}
+    onPageChange={sessionPagination.setPage}
+    label="sessions"
+  />
+)}
 {attendanceSessionId !== null && (
   <section className="detail-panel">
     <div className="section-header">
