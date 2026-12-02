@@ -616,65 +616,6 @@ const markAttendance = async (
 )}
 
 
-{attendanceSessionId !== null && (
-  <section className="detail-panel">
-    <div className="section-header">
-      <h2>Session Attendance Register</h2>
-      <button
-        type="button"
-        className="button button-secondary"
-        onClick={() => setAttendanceSessionId(null)}
-      >
-        Close
-      </button>
-    </div>
-
-    {attendanceLoading ? (
-      <p>Loading enrolled students...</p>
-    ) : (
-      <>
-        {attendanceError && (
-          <p className="form-error" role="alert">
-            {attendanceError}
-          </p>
-        )}
-
-        {attendanceRows.length === 0 ? (
-          <p>No enrolled students found.</p>
-        ) : (
-          <div className="member-list">
-            {attendanceRows.map((student) => (
-              <article key={student.userId} className="member-list-card">
-                <div>
-                  <strong>{student.studentName}</strong>
-                  <p>{student.email}</p>
-                </div>
-                <select
-                  className="filter-select"
-                  value={student.status || 'unmarked'}
-                  disabled={savingAttendanceUserId !== null}
-                  onChange={(event) =>
-                    markAttendance(
-                      attendanceSessionId,
-                      Number(student.userId),
-                      event.target.value as 'present' | 'absent' | 'late'
-                    )
-                  }
-                >
-                  <option value="unmarked" disabled>Not Marked</option>
-                  <option value="present">Present</option>
-                  <option value="absent">Absent</option>
-                  <option value="late">Late</option>
-                </select>
-              </article>
-            ))}
-          </div>
-        )}
-      </>
-    )}
-  </section>
-)}
-
       </div>
     </section>
   );
