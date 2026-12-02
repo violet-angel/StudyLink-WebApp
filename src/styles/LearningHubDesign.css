@@ -387,3 +387,58 @@
     flex: 1;
   }
 }
+
+
+/* LEARNING HUB PAGINATION */
+
+.learning-hub-page .learning-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 14px 16px;
+  background: #ffffff;
+  border: 1px solid #dbe6f3;
+  border-radius: 12px;
+}
+
+.learning-hub-page .learning-pagination-info {
+  font-size: 12px;
+  font-weight: 600;
+  color: #536781;
+}
+
+.learning-hub-page .learning-pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.learning-hub-page .learning-pagination-controls span {
+  font-size: 12px;
+  font-weight: 700;
+  color: #174b82;
+  white-space: nowrap;
+}
+
+.learning-hub-page .learning-pagination-controls button {
+  min-height: 32px;
+  padding: 7px 13px;
+  font-size: 11px;
+}
+
+@media (max-width: 600px) {
+  .learning-hub-page .learning-pagination {
+    justify-content: center;
+    text-align: center;
+    padding: 12px;
+  }
+
+  .learning-hub-page .learning-pagination-controls {
+    justify-content: center;
+    width: 100%;
+    gap: 8px;
+  }
+}

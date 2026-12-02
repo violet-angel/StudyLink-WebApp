@@ -91,6 +91,8 @@ function LearningHub() {
   const [selectedSchool, setSelectedSchool] = useState('All schools');
   const [selectedType, setSelectedType] = useState('All types');
   const [sortOrder, setSortOrder] = useState('newest');
+  const [resourcePage, setResourcePage] = useState(1);
+  const RESOURCES_PER_PAGE = 12;
   const [hiddenResourceIds, setHiddenResourceIds] = useState<string[]>(() => loadHiddenResources());
   const [newResourceTitle, setNewResourceTitle] = useState('');
   const [newResourceCourseId, setNewResourceCourseId] = useState('');
@@ -361,6 +363,43 @@ return Array.from(dedupe.values()).filter(
 ]);
 
   
+/* LEARNING HUB PAGINATION */
+
+const totalResourcePages = Math.max(
+  1,
+  Math.ceil(filteredResources.length / RESOURCES_PER_PAGE)
+);
+
+const currentResourcePage = Math.min(
+  resourcePage,
+  totalResourcePages
+);
+
+const paginatedResources = filteredResources.slice(
+  (currentResourcePage - 1) * RESOURCES_PER_PAGE,
+  currentResourcePage * RESOURCES_PER_PAGE
+);
+
+const firstResourceNumber =
+  filteredResources.length === 0
+    ? 0
+    : (currentResourcePage - 1) * RESOURCES_PER_PAGE + 1;
+
+const lastResourceNumber = Math.min(
+  currentResourcePage * RESOURCES_PER_PAGE,
+  filteredResources.length
+);
+
+useEffect(() => {
+  setResourcePage(1);
+}, [
+  searchTerm,
+  selectedSchool,
+  selectedType,
+  selectedView,
+  sortOrder
+]);
+
 
   const handleAccess = async (resource: ResourceItem) => {
     const resourceUrl = resource.url || resource.fallbackUrl;
@@ -1019,7 +1058,7 @@ await handleDownload(resource);
           </div>
         ) : (
           <div className="resource-library-grid">
-            {filteredResources.map((resource) => (
+            {paginatedResources.map((resource) => (
               <article key={`${resource.id}`} className="resource-library-card">
                 <div className="resource-card-topline">
                   <span className="detail-chip">{resource.category || resource.type}</span>
@@ -1078,6 +1117,51 @@ await handleDownload(resource);
             ))}
           </div>
         )}
+
+{/* RESOURCE PAGINATION */}
+
+{!loading && filteredResources.length > 0 && (
+  <nav
+    className="learning-pagination"
+    aria-label="Resource pagination"
+  >
+    <span className="learning-pagination-info">
+      Showing {firstResourceNumber}–{lastResourceNumber} of{' '}
+      {filteredResources.length} resources
+    </span>
+
+    {totalResourcePages > 1 && (
+      <div className="learning-pagination-controls">
+        <button
+          type="button"
+          className="button button-secondary"
+          disabled={currentResourcePage === 1}
+          onClick={() =>
+            setResourcePage(currentResourcePage - 1)
+          }
+        >
+          Previous
+        </button>
+
+        <span>
+          Page {currentResourcePage} of {totalResourcePages}
+        </span>
+
+        <button
+          type="button"
+          className="button button-secondary"
+          disabled={currentResourcePage === totalResourcePages}
+          onClick={() =>
+            setResourcePage(currentResourcePage + 1)
+          }
+        >
+          Next
+        </button>
+      </div>
+    )}
+  </nav>
+)}
+
       </div>
     </section>
   );
