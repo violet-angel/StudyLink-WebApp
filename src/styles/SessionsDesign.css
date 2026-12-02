@@ -602,3 +602,35 @@
     padding: 11px;
   }
 }
+
+
+/* ATTENDANCE OPENS UNDER ITS OWN SESSION */
+
+.sessions-page .session-inline-attendance {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  margin-top: 10px;
+  padding: 14px;
+  background: #f8fbff;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+}
+
+.sessions-page .session-inline-attendance .member-list {
+  display: grid;
+  gap: 8px;
+  max-height: 350px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+@media (max-width: 600px) {
+  .sessions-page .session-inline-attendance {
+    padding: 10px;
+  }
+
+  .sessions-page .session-inline-attendance .member-list {
+    max-height: 300px;
+  }
+}
