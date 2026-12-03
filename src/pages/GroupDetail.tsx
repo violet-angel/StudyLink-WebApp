@@ -1291,6 +1291,21 @@ visibleGroupMessages.map((message, index) => {
           maxLength={2000}
           rows={3}
           aria-label="Group message"
+
+          onKeyDown={(event) => {
+            if (
+              event.key === 'Enter' &&
+              !event.shiftKey &&
+              !event.nativeEvent.isComposing
+            ) {
+              event.preventDefault();
+
+              if (messageText.trim() && !sendingMessage) {
+                event.currentTarget.form?.requestSubmit();
+              }
+            }
+          }}
+
           style={{
             width: '100%',
             marginBottom: 12,

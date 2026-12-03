@@ -9,6 +9,7 @@ type LoginProps = {
 function Login({ onAuthSuccess }: LoginProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [invalidFields, setInvalidFields] = useState<{ email?: boolean; password?: boolean }>({});
   const navigate = useNavigate();
@@ -78,19 +79,38 @@ function Login({ onAuthSuccess }: LoginProps) {
 
             <div className="form-group">
               <label>Password</label>
-              <input
-                type="password"
-                placeholder="Enter your password"
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  if (invalidFields.password) {
-                    setInvalidFields((current) => ({ ...current, password: false }));
-                  }
-                }}
-                className={`form-input ${invalidFields.password ? 'input-invalid' : ''}`}
-                required
-              />
+              
+<div className="password-field">
+  <input
+    type={showPassword ? 'text' : 'password'}
+    placeholder="Enter your password"
+    value={password}
+    onChange={(e) => {
+      setPassword(e.target.value);
+      if (invalidFields.password) {
+        setInvalidFields((current) => ({
+          ...current,
+          password: false
+        }));
+      }
+    }}
+    className={`form-input ${
+      invalidFields.password ? 'input-invalid' : ''
+    }`}
+    autoComplete="current-password"
+    required
+  />
+  <button
+    type="button"
+    className="password-toggle"
+    onClick={() => setShowPassword((previous) => !previous)}
+    aria-label={showPassword ? 'Hide password' : 'Show password'}
+    aria-pressed={showPassword}
+  >
+    {showPassword ? 'Hide' : 'Show'}
+  </button>
+</div>
+
               <p className="form-help">Use the password you created when you signed up.</p>
             </div>
 

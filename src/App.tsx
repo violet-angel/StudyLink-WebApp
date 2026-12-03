@@ -31,6 +31,7 @@ import About from './pages/About';
 import Contact from './pages/Contact';
 import StudyLinkAI from './pages/StudyLinkAI';
 import './App.css';
+import './styles/PasswordVisibility.css';
 import './workspace.css';
 import './styles/CoursesDesign.css';
 import './styles/SessionsDesign.css';
@@ -39,6 +40,7 @@ import './styles/DiscoverClassmatesDesign.css';
 import './styles/GlobalButtonEffects.css';
 import './styles/SidebarDesign.css';
 import './styles/MobileNavigationDesign.css';
+import './styles/MobileLayoutPolish.css';
 import { clearStoredAuth, getStoredUser } from './lib/session';
 import DirectMessages from './pages/DirectMessages';
 

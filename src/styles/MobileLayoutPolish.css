@@ -1,0 +1,143 @@
+
+/* STUDYLINK — MOBILE LAYOUT POLISH */
+/* Applies to authenticated workspace only */
+
+@media (max-width: 1080px) {
+
+  /* Prevent horizontal page overflow */
+
+  .authenticated-shell,
+  .authenticated-shell .app-content,
+  .authenticated-shell .workspace-page {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .authenticated-shell .app-content {
+    width: 100%;
+    box-sizing: border-box;
+    padding-left: clamp(10px, 2.5vw, 18px);
+    padding-right: clamp(10px, 2.5vw, 18px);
+    padding-bottom: 24px;
+  }
+
+  /* Consistent content spacing */
+
+  .authenticated-shell .workspace-page {
+    width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .authenticated-shell .workspace-page
+  :is(.detail-panel, .sd-panel, .card) {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* Responsive images and media */
+
+  .authenticated-shell .workspace-page
+  :is(img, video, canvas) {
+    max-width: 100%;
+  }
+
+  /* Prevent long text from expanding cards */
+
+  .authenticated-shell .workspace-page
+  :is(p, li, td, .detail-panel, .sd-panel) {
+    overflow-wrap: anywhere;
+  }
+
+  /* Forms */
+
+  .authenticated-shell .workspace-page
+  :is(input, select, textarea) {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .authenticated-shell .workspace-page textarea {
+    resize: vertical;
+  }
+
+  /* Wide tables scroll inside their own container */
+
+  .authenticated-shell .workspace-page table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border-collapse: collapse;
+  }
+
+  /* Preserve existing grid layout and allow shrinking */
+
+  .authenticated-shell .workspace-page
+  :is(.detail-layout, .detail-card-grid, .sd-grid) > * {
+    min-width: 0;
+  }
+
+  /* Keep keyboard focus visible */
+
+  .authenticated-shell .workspace-page
+  :is(button, a, input, select, textarea):focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+  }
+
+  /* Anchors should not hide under the fixed mobile nav */
+
+  .authenticated-shell .workspace-page [id] {
+    scroll-margin-top: 150px;
+  }
+}
+
+@media (max-width: 600px) {
+
+  /* More compact panel spacing */
+
+  .authenticated-shell .workspace-page
+  :is(.detail-panel, .sd-panel) {
+    padding: 12px;
+  }
+
+  /* Keep actions usable on small screens */
+
+  .authenticated-shell .workspace-page
+  :is(.form-actions, .session-actions, .academic-manage-actions) {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Accessible input sizing */
+
+  .authenticated-shell .workspace-page
+  :is(input, select, textarea) {
+    font-size: max(16px, 1em);
+  }
+
+  /* Prevent pagination from overflowing */
+
+  .authenticated-shell .workspace-page
+  :is(
+    .studylink-list-pagination,
+    .learning-pagination,
+    .academic-pagination,
+    .notification-pager
+  ) {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .authenticated-shell .workspace-page
+  :is(
+    .pagination-actions,
+    .learning-pagination-controls,
+    .academic-pagination-actions
+  ) {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}

@@ -390,6 +390,21 @@ visibleMessages.map((message, index) => {
             onChange={event =>
               setBody(event.target.value)
             }
+
+            onKeyDown={(event) => {
+              if (
+                event.key === 'Enter' &&
+                !event.shiftKey &&
+                !event.nativeEvent.isComposing
+              ) {
+                event.preventDefault();
+
+                if (body.trim() && !sending && student && !error) {
+                  event.currentTarget.form?.requestSubmit();
+                }
+              }
+            }}
+
             placeholder="Write a private message..."
             
           />

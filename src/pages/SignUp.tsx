@@ -16,6 +16,8 @@ function SignUp({ onAuthSuccess }: SignUpProps) {
     confirmPassword: '',
   });
   const [error, setError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [invalidFields, setInvalidFields] = useState<{ password?: boolean; confirmPassword?: boolean; email?: boolean }>({});
   const navigate = useNavigate();
   const passwordTooShort = formData.password.length > 0 && formData.password.length < 8;
@@ -132,31 +134,71 @@ function SignUp({ onAuthSuccess }: SignUpProps) {
 
             <div className="form-group">
               <label>Password</label>
-              <input
-                type="password"
-                name="password"
-                placeholder="Create a password"
-                value={formData.password}
-                onChange={handleChange}
-                className={`form-input ${invalidFields.password ? 'input-invalid' : ''}`}
-                minLength={8}
-                required
-              />
+              
+<div className="password-field">
+  <input
+    type={showPassword ? 'text' : 'password'}
+    name="password"
+    placeholder="Create a password"
+    value={formData.password}
+    onChange={handleChange}
+    className={`form-input ${
+      invalidFields.password ? 'input-invalid' : ''
+    }`}
+    autoComplete="new-password"
+    minLength={8}
+    required
+  />
+  <button
+    type="button"
+    className="password-toggle"
+    onClick={() => setShowPassword((previous) => !previous)}
+    aria-label={showPassword ? 'Hide password' : 'Show password'}
+    aria-pressed={showPassword}
+  >
+    {showPassword ? 'Hide' : 'Show'}
+  </button>
+</div>
+
               <p className="form-help">Use at least 8 characters for your password.</p>
               {passwordTooShort ? <p className="form-error">Password is too short. Add at least 8 characters.</p> : null}
             </div>
 
             <div className="form-group">
               <label>Confirm password</label>
-              <input
-                type="password"
-                name="confirmPassword"
-                placeholder="Confirm your password"
-                value={formData.confirmPassword}
-                onChange={handleChange}
-                className={`form-input ${invalidFields.confirmPassword || passwordMismatch ? 'input-invalid' : ''}`}
-                required
-              />
+              
+<div className="password-field">
+  <input
+    type={showConfirmPassword ? 'text' : 'password'}
+    name="confirmPassword"
+    placeholder="Confirm your password"
+    value={formData.confirmPassword}
+    onChange={handleChange}
+    className={`form-input ${
+      invalidFields.confirmPassword || passwordMismatch
+        ? 'input-invalid'
+        : ''
+    }`}
+    autoComplete="new-password"
+    required
+  />
+  <button
+    type="button"
+    className="password-toggle"
+    onClick={() =>
+      setShowConfirmPassword((previous) => !previous)
+    }
+    aria-label={
+      showConfirmPassword
+        ? 'Hide confirmation password'
+        : 'Show confirmation password'
+    }
+    aria-pressed={showConfirmPassword}
+  >
+    {showConfirmPassword ? 'Hide' : 'Show'}
+  </button>
+</div>
+
               {passwordMismatch ? <p className="form-error">The passwords do not match.</p> : null}
             </div>
 
