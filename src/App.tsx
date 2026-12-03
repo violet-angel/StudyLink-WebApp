@@ -6,6 +6,7 @@ import Login from './pages/Login';
 import SignUp from './pages/SignUp';
 import Home from './pages/Home';
 import Dashboard from './pages/Dashboard';
+import Notifications from './pages/Notifications';
 import GroupAdminDashboard from './pages/GroupAdminDashboard';
 import SystemAdminDashboard from './pages/SystemAdminDashboard';
 import DiscoverClassmates from './pages/DiscoverClassmates';
@@ -37,7 +38,7 @@ import './styles/DiscoverClassmatesDesign.css';
 import './styles/GlobalButtonEffects.css';
 import './styles/SidebarDesign.css';
 import './styles/MobileNavigationDesign.css';
-import { getStoredUser } from './lib/session';
+import { clearStoredAuth, getStoredUser } from './lib/session';
 import DirectMessages from './pages/DirectMessages';
 
 
@@ -113,12 +114,14 @@ function App() {
 ];
 
 const moreNavLinks = [
+  { label: 'Notifications', path: '/notifications', icon: '🔔' },
   { label: 'Discover Classmates', path: '/discover-classmates', icon: '👥' },
   { label: 'Study Groups', path: '/groups', icon: '👥' },
   { label: 'Sessions', path: '/sessions', icon: '🗓️' },
   { label: 'Dashboard', path: '/dashboard', icon: '▣' },
   { label: 'Group Admin Dashboard', path: '/group-admin', icon: '⚙️' },
   { label: 'Profile', path: '/profile', icon: '👤' },
+  { label: 'Notifications', path: '/notifications', icon: '🔔' },
   ...(getStoredUser()?.role === 'admin'
     ? [
         { label: 'Academic Admin', path: '/admin/academic', icon: '⚙️' },
@@ -128,6 +131,11 @@ const moreNavLinks = [
 ];
   const showDesktopSidebar = isAuthenticated && !isMobile && isDesktopSidebarVisible;
   const currentUser = getStoredUser();
+  const handleMobileLogout = () => {
+    clearStoredAuth();
+    setMobileMenuOpen(false);
+    window.location.assign('/');
+  };
   const defaultDashboard =
     currentUser?.role === 'admin'
       ? '/admin'
@@ -206,9 +214,20 @@ const moreNavLinks = [
                 >
                   <span aria-hidden="true">{link.icon}</span>
                   <span>{link.label}</span>
+                
                 </Link>
               ))}
+
+              <button
+                type="button"
+                className="mobile-more-link mobile-logout-button"
+                onClick={handleMobileLogout}
+              >
+                <span aria-hidden="true">🚪</span>
+                <span>Logout</span>
+              </button>
             </nav>
+
           )}
                 </div>
         </div>
@@ -235,6 +254,14 @@ const moreNavLinks = [
           <Route path="/contact" element={<Contact />} />
 
           <Route path="/groups/:id/chat" element={<ProtectedRoute><GroupChat /></ProtectedRoute>} />
+          <Route
+            path="/notifications"
+            element={
+              <ProtectedRoute>
+                <Notifications />
+              </ProtectedRoute>
+            }
+          />
           <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
           <Route
             path="/admin"

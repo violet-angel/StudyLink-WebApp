@@ -187,3 +187,29 @@
     min-width: 0;
   }
 }
+
+/* MOBILE LOGOUT BUTTON */
+
+@media (max-width: 1080px) {
+  .mobile-more-menu .mobile-logout-button {
+    width: 100%;
+    justify-content: flex-start;
+    background: #442336;
+    color: #ffe4e6;
+    border: 1px solid #9f4555;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .mobile-more-menu .mobile-logout-button:hover {
+    background: #9f2745;
+    color: #fff;
+  }
+
+  .mobile-more-menu .mobile-logout-button:focus-visible {
+    outline: 3px solid #fda4af;
+    outline-offset: 2px;
+  }
+}
