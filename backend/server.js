@@ -1,4 +1,5 @@
 import { registerStudentFeatures } from './lib/studentFeatures.js';
+import crypto from 'crypto';
 import express from 'express';
 import cors from 'cors';
 import fs from 'fs';
@@ -417,6 +418,236 @@ app.post('/api/auth/login', async (req, res) => {
   const user = toPublicUser(userRecord);
   const token = createAuthToken(user);
   return res.json({ user, token });
+});
+
+
+/* STUDYLINK - FORGOT PASSWORD */
+
+app.post('/api/auth/forgot-password', async (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+
+  if (!email || email.length > 254 || !email.includes('@')) {
+    return res.status(400).json({
+      message: 'Enter a valid email address.'
+    });
+  }
+
+  const genericMessage =
+    'If an eligible account exists, a password reset link will be sent.';
+
+  const { RESEND_API_KEY, RESET_EMAIL_FROM, FRONTEND_URL } = process.env;
+
+  if (!RESEND_API_KEY || !RESET_EMAIL_FROM || !FRONTEND_URL) {
+    return res.status(503).json({
+      message: 'Password recovery email is not configured yet.'
+    });
+  }
+
+  let frontend;
+
+  try {
+    frontend = new URL(FRONTEND_URL);
+    if (
+      frontend.protocol !== 'https:' &&
+      !(frontend.protocol === 'http:' &&
+        frontend.hostname === 'localhost')
+    ) {
+      throw new Error('Invalid frontend protocol');
+    }
+  } catch {
+    return res.status(503).json({
+      message: 'Password recovery is not configured correctly.'
+    });
+  }
+
+  try {
+    const account = await query(
+      `SELECT id, email
+       FROM users
+       WHERE LOWER(email) = $1
+         AND is_active = TRUE
+         AND password_hash IS NOT NULL
+       LIMIT 1`,
+      [email]
+    );
+
+    // Do not reveal whether an email address has an account.
+    if (!account.rows.length) {
+      return res.status(202).json({ message: genericMessage });
+    }
+
+    const user = account.rows[0];
+
+    // Limit reset emails for this account to one per 10 minutes.
+    const recent = await query(
+      `SELECT 1 FROM password_reset_tokens
+       WHERE user_id = $1
+         AND created_at > NOW() - INTERVAL '10 minutes'
+       LIMIT 1`,
+      [user.id]
+    );
+
+    if (recent.rows.length) {
+      return res.status(202).json({ message: genericMessage });
+    }
+
+    const token = crypto.randomBytes(32).toString('hex');
+    const tokenHash = crypto
+      .createHash('sha256')
+      .update(token)
+      .digest('hex');
+
+    await query(
+      `INSERT INTO password_reset_tokens
+        (user_id, token_hash, expires_at)
+       VALUES ($1, $2, NOW() + INTERVAL '30 minutes')`,
+      [user.id, tokenHash]
+    );
+
+    const resetUrl = new URL('/reset-password', frontend);
+    resetUrl.hash = `token=${encodeURIComponent(token)}`;
+
+    const emailResponse = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${RESEND_API_KEY}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        from: RESET_EMAIL_FROM,
+        to: [user.email],
+        subject: 'Reset your StudyLink password',
+        text:
+          'A password reset was requested for your StudyLink account.\n\n' +
+          `Reset your password here:\n${resetUrl.toString()}\n\n` +
+          'This link expires in 30 minutes and can be used only once.\n\n' +
+          'If you did not request this, ignore this email.'
+      })
+    });
+
+    if (!emailResponse.ok) {
+      // Do not leave a reset token valid when sending failed.
+      await query(
+        'DELETE FROM password_reset_tokens WHERE token_hash = $1',
+        [tokenHash]
+      );
+      console.error('Password reset email delivery failed.');
+      return res.status(503).json({
+        message: 'Unable to send recovery email. Please try again later.'
+      });
+    }
+
+    return res.status(202).json({ message: genericMessage });
+
+  } catch (error) {
+    console.error('PASSWORD RECOVERY ERROR:', error.message);
+
+    return res.status(500).json({
+      message: 'Password recovery is temporarily unavailable.'
+    });
+  }
+});
+
+
+/* STUDYLINK - RESET PASSWORD */
+
+app.post('/api/auth/reset-password', async (req, res) => {
+  const token = String(req.body?.token || '');
+  const newPassword = req.body?.newPassword;
+
+  if (
+    !/^[a-f0-9]{64}$/.test(token) ||
+    typeof newPassword !== 'string' ||
+    newPassword.length < 8 ||
+    newPassword.length > 128
+  ) {
+    return res.status(400).json({
+      message: 'Invalid reset link or password. Use 8–128 characters.'
+    });
+  }
+
+  const tokenHash = crypto
+    .createHash('sha256')
+    .update(token)
+    .digest('hex');
+
+  try {
+    const result = await withPgClient(async (client) => {
+      await client.query('BEGIN');
+
+      try {
+        const found = await client.query(
+          `SELECT id, user_id
+           FROM password_reset_tokens
+           WHERE token_hash = $1
+             AND used_at IS NULL
+             AND expires_at > NOW()
+           FOR UPDATE`,
+          [tokenHash]
+        );
+
+        if (!found.rows.length) {
+          await client.query('ROLLBACK');
+          return false;
+        }
+
+        const { id, user_id } = found.rows[0];
+
+        const updated = await client.query(
+          `UPDATE users
+           SET password_hash = $1,
+               updated_at = NOW()
+           WHERE id = $2
+             AND is_active = TRUE
+             AND password_hash IS NOT NULL
+           RETURNING id`,
+          [hashPassword(newPassword), user_id]
+        );
+
+        if (!updated.rows.length) {
+          await client.query('ROLLBACK');
+          return false;
+        }
+
+        // Invalidate every outstanding reset link for this user.
+        await client.query(
+          `UPDATE password_reset_tokens
+           SET used_at = NOW()
+           WHERE user_id = $1
+             AND used_at IS NULL`,
+          [user_id]
+        );
+
+        await client.query('COMMIT');
+        return true;
+      } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+      }
+    });
+
+    if (result === null) {
+      return res.status(503).json({
+        message: 'Password recovery requires a database connection.'
+      });
+    }
+
+    if (!result) {
+      return res.status(400).json({
+        message: 'This reset link is invalid or has expired.'
+      });
+    }
+
+    return res.json({
+      message: 'Password reset successfully. You can now sign in.'
+    });
+  } catch (error) {
+    console.error('PASSWORD RESET ERROR:', error.message);
+
+    return res.status(500).json({
+      message: 'Unable to reset password.'
+    });
+  }
 });
 
 app.get('/api/auth/me', requireAuth, (req, res) => {

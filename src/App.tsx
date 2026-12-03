@@ -4,6 +4,8 @@ import Sidebar from './components/Sidebar';
 import NotificationUnreadCount from './components/NotificationUnreadCount';
 import Header from './components/Header';
 import Login from './pages/Login';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
 import SignUp from './pages/SignUp';
 import Home from './pages/Home';
 import Dashboard from './pages/Dashboard';
@@ -258,7 +260,8 @@ const moreNavLinks = [
         ) : null}
         <Routes>
           <Route path="/" element={isAuthenticated ? <Navigate to={defaultDashboard} replace /> : <Home />} />
-
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/login" element={isAuthenticated ? <Navigate to={defaultDashboard} replace /> : <Login onAuthSuccess={() => setIsAuthenticated(true)} />} />
           <Route path="/signup" element={isAuthenticated ? <Navigate to={defaultDashboard} replace /> : <SignUp onAuthSuccess={() => setIsAuthenticated(true)} />} />
 

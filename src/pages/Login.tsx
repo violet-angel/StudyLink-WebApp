@@ -110,8 +110,9 @@ function Login({ onAuthSuccess }: LoginProps) {
     {showPassword ? 'Hide' : 'Show'}
   </button>
 </div>
-
-              <p className="form-help">Use the password you created when you signed up.</p>
+              <Link to="/forgot-password" className="auth-link">
+                Forgot Password?
+              </Link>
             </div>
 
             {error ? <p className="auth-error">{error}</p> : null}
