@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { apiFetch } from '../lib/apiClient';
 import logo from '../assets/images/studylinklogo.png';
 import { clearStoredAuth, getStoredUser } from '../lib/session';
+import NotificationUnreadCount from './NotificationUnreadCount';
 
 const mainNavItems = [
   { label: 'Schools', path: '/schools', icon: '\u{1F3EB}' },
@@ -167,6 +168,7 @@ const navigationItems = isSystemAdmin
         >
           <span aria-hidden="true">🔔</span>
           <span>Notifications</span>
+          <NotificationUnreadCount />
         </NavLink>
         <button type="button" className="logout-btn sidebar-logout" onClick={handleLogout} title="Logout">
           <span className="sidebar-link-icon" aria-hidden="true">{'\u2197'}</span>

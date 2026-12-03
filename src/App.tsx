@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate, useLocation, Link } from 'react-router-dom';
 import { useState, useEffect, type ReactNode } from 'react';
 import Sidebar from './components/Sidebar';
+import NotificationUnreadCount from './components/NotificationUnreadCount';
 import Header from './components/Header';
 import Login from './pages/Login';
 import SignUp from './pages/SignUp';
@@ -214,9 +215,13 @@ const moreNavLinks = [
                 >
                   <span aria-hidden="true">{link.icon}</span>
                   <span>{link.label}</span>
+                  {link.path === '/notifications' && (
+                    <NotificationUnreadCount />
+                  )}
                 
                 </Link>
               ))}
+              
 
               <button
                 type="button"

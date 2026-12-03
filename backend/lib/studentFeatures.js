@@ -58,6 +58,26 @@ export function registerStudentFeatures({ app, requireAuth, query }) {
     return res.json({rsvp:r.rows[0]});
   }));
 
+
+/* ACTUAL UNREAD NOTIFICATION COUNT */
+
+app.get('/api/student/notifications/unread-count',
+  requireAuth,
+  safe(async (req, res) => {
+    const result = await query(
+      `SELECT COUNT(*)::int AS unread
+       FROM student_notifications
+       WHERE user_id = $1
+         AND read_at IS NULL`,
+      [req.user.id]
+    );
+
+    return res.json({
+      unread: result.rows[0]?.unread ?? 0
+    });
+  })
+);
+
   app.get('/api/student/notifications', requireAuth, safe(async (req,res) => {
     const r=await query(`SELECT id,kind,title,body,href,created_at AS "createdAt",read_at AS "readAt"
       FROM student_notifications WHERE user_id=$1 ORDER BY created_at DESC LIMIT 40`, [req.user.id]);

@@ -133,6 +133,9 @@ export default function Notifications() {
 
     setBusy(true);
     setError('');
+    window.dispatchEvent(
+      new Event('studylink:notifications-changed')
+    );
 
     try {
       const response = await apiFetch(
@@ -145,6 +148,9 @@ export default function Notifications() {
       }
 
       if (filter === 'all' && page === 1) {
+        window.dispatchEvent(
+          new Event('studylink:notifications-changed')
+        );
         await refresh();
         } else {
         setFilter('all');
