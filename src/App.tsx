@@ -68,6 +68,12 @@ function AdminRoute({ children }: ProtectedRouteProps) {
 function getMobilePageTitle(pathname: string) {
   if (pathname.startsWith('/courses/')) return 'Course Hub';
   if (pathname.startsWith('/groups/')) return 'Study Groups';
+  if (pathname.startsWith('/notifications')) return 'Notifications';
+  if (pathname.startsWith('/admin/academic')) return 'Academic Management';
+  if (pathname.startsWith('/admin')) return 'System Admin';
+  if (pathname.startsWith('/group-admin')) return 'Group Admin';
+  if (pathname.startsWith('/discover-classmates')) return 'Discover Classmates';
+  if (pathname.startsWith('/messages')) return 'Messages';
   if (pathname.startsWith('/dashboard')) return 'Dashboard';
   if (pathname.startsWith('/schools')) return 'Schools';
   if (pathname.startsWith('/courses')) return 'Courses';
@@ -115,7 +121,6 @@ function App() {
 ];
 
 const moreNavLinks = [
-  { label: 'Notifications', path: '/notifications', icon: '🔔' },
   { label: 'Discover Classmates', path: '/discover-classmates', icon: '👥' },
   { label: 'Study Groups', path: '/groups', icon: '👥' },
   { label: 'Sessions', path: '/sessions', icon: '🗓️' },
