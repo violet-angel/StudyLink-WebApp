@@ -379,3 +379,30 @@
     min-width: 65px;
   }
 }
+
+/* NOTIFICATIONS ABOVE LOGOUT */
+
+.sidebar-bottom-notifications {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 15px;
+  margin-bottom: 8px;
+  border-radius: 10px;
+  background: #243a5a;
+  color: #eaf2ff;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.sidebar-bottom-notifications:hover {
+  background: #31558a;
+  color: #fff;
+}
+
+.sidebar-bottom-notifications.active {
+  background: #1d4ed8;
+  color: #fff;
+}

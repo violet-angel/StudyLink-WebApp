@@ -2,7 +2,6 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../lib/apiClient';
 import logo from '../assets/images/studylinklogo.png';
-import NotificationBell from './NotificationBell';
 import { clearStoredAuth, getStoredUser } from '../lib/session';
 
 const mainNavItems = [
@@ -14,7 +13,6 @@ const mainNavItems = [
   { label: 'Study Groups', path: '/groups', icon: '\u{1F465}' },
   { label: 'Sessions', path: '/sessions', icon: '\u{1F5D3}' },
   { label: 'Dashboard', path: '/dashboard', icon: '\u25EB' },
-  { label: 'Notifications', path: '/notifications', icon: '🔔' },
 ];
 
 const systemAdminNavItems = [
@@ -163,7 +161,13 @@ const navigationItems = isSystemAdmin
           <span className="sidebar-link-icon" aria-hidden="true">{'\u{1F464}'}</span>
           <span className="nav-label">Profile</span>
         </NavLink>
-        <NotificationBell />
+        <NavLink
+          to="/notifications"
+          className="sidebar-bottom-notifications"
+        >
+          <span aria-hidden="true">🔔</span>
+          <span>Notifications</span>
+        </NavLink>
         <button type="button" className="logout-btn sidebar-logout" onClick={handleLogout} title="Logout">
           <span className="sidebar-link-icon" aria-hidden="true">{'\u2197'}</span>
           <span className="nav-label">Logout</span>
