@@ -205,7 +205,7 @@ function toSessionSummary(row) {
 async function findUserByEmail(email) {
   const result = await query(
     `SELECT id, email, full_name, university, role,
-            password_hash, major, year_of_study, bio,
+            password_hash, auth_version, major, year_of_study, bio,
             is_active, suspended_at, suspension_reason
      FROM users
      WHERE lower(email) = lower($1)
@@ -219,7 +219,7 @@ async function findUserByEmail(email) {
 async function findUserById(id) {
   const result = await query(
     `SELECT id, email, full_name, university, role,
-            major, year_of_study, bio,
+            major, year_of_study, bio, auth_version,
             is_active, suspended_at, suspension_reason
      FROM users
      WHERE id = $1
@@ -244,6 +244,15 @@ async function requireAuth(req, res, next) {
       message: 'Authentication required.'
     });
   }
+  if (
+  !Number.isSafeInteger(Number(payload.authVersion ?? 0)) ||
+  Number(payload.authVersion ?? 0) !== Number(user.auth_version)
+) {
+  return res.status(401).json({
+    message: 'Your session has expired. Please sign in again.',
+    code: 'SESSION_REVOKED'
+  });
+}
   if (user.is_active === false) {
     return res.status(403).json({
       message: 'Your account has been suspended. Contact the system administrator.',
@@ -392,7 +401,7 @@ app.post('/api/auth/signup', async (req, res) => {
   );
 
   const user = toPublicUser(result.rows[0]);
-  const token = createAuthToken(user);
+  const token = createAuthToken(user, 0);
   return res.status(201).json({ user, token });
 });
 
@@ -416,7 +425,10 @@ app.post('/api/auth/login', async (req, res) => {
     });
   }
   const user = toPublicUser(userRecord);
-  const token = createAuthToken(user);
+  const token = createAuthToken(
+  user,
+  Number(userRecord?.auth_version ?? 0)
+);
   return res.json({ user, token });
 });
 
@@ -596,7 +608,8 @@ app.post('/api/auth/reset-password', async (req, res) => {
         const updated = await client.query(
           `UPDATE users
            SET password_hash = $1,
-               updated_at = NOW()
+            auth_version = auth_version + 1,
+            updated_at = NOW()
            WHERE id = $2
              AND is_active = TRUE
              AND password_hash IS NOT NULL
@@ -708,7 +721,8 @@ app.patch('/api/profile/password', requireAuth, async (req, res) => {
     const result = await query(
       `UPDATE users
        SET password_hash = $1,
-           updated_at = NOW()
+          auth_version = auth_version + 1,
+          updated_at = NOW()
        WHERE id = $2
          AND password_hash = $3
          AND is_active = TRUE

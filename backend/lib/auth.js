@@ -39,12 +39,13 @@ export function verifyPassword(password, storedValue) {
   return crypto.timingSafeEqual(storedBuffer, derivedBuffer);
 }
 
-export function createAuthToken(user) {
+export function createAuthToken(user, authVersion = 0) {
   const payload = {
     sub: String(user.id),
     email: user.email,
     name: user.name,
     role: user.role,
+    authVersion,
     exp: Date.now() + 1000 * 60 * 60 * 24 * 7,
   };
 
