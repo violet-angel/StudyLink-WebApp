@@ -74,8 +74,8 @@ export default function ForgotPassword() {
       <h3>Check Your Email</h3>
       <p>{message}</p>
       <p className="password-recovery-tip">
-        Didn't receive an email? Check your spam folder or verify
-        that you entered the correct email address.
+        No email received? Please check your spam folder
+        or confirm your email address.
       </p>
     </div>
   </div>
