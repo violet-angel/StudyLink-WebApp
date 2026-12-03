@@ -234,6 +234,12 @@ export default function Dashboard(){
               <div className="sd-panel-top">
                 <span className="sd-panel-tag">Updates</span>
                 <h2>Notifications</h2>
+                <Link
+                  to="/notifications"
+                  className="button button-secondary"
+                >
+                  View All Notifications
+                </Link>
               </div>
               <span className="sd-unread-badge">
                 {notices.filter(n=>!n.readAt).length} unread

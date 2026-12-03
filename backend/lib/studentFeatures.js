@@ -64,6 +64,79 @@ export function registerStudentFeatures({ app, requireAuth, query }) {
     return res.json({notifications:r.rows,unread:r.rows.filter(n=>!n.readAt).length});
   }));
 
+
+/* PAGINATED STUDENT NOTIFICATIONS */
+
+app.get('/api/student/notifications/history', requireAuth, safe(async (req, res) => {
+  const page = Math.max(1, Math.min(100000, Number.parseInt(String(req.query.page || '1'), 10) || 1));
+  const pageSize = 10;
+  const filter = String(req.query.filter || 'all').toLowerCase();
+
+  if (!['all', 'unread', 'read'].includes(filter)) {
+    return res.status(400).json({
+      message: 'Invalid notification filter.'
+    });
+  }
+
+  const condition =
+    filter === 'unread' ? 'AND read_at IS NULL' :
+    filter === 'read' ? 'AND read_at IS NOT NULL' : '';
+
+  const [counts, items] = await Promise.all([
+    query(`
+      SELECT
+        COUNT(*)::int AS total,
+        COUNT(*) FILTER (WHERE read_at IS NULL)::int AS unread,
+        COUNT(*) FILTER (WHERE read_at IS NOT NULL)::int AS read
+      FROM student_notifications
+      WHERE user_id = $1
+    `, [req.user.id]),
+
+    query(`
+      SELECT
+        id, kind, title, body, href,
+        created_at AS "createdAt",
+        read_at AS "readAt"
+      FROM student_notifications
+      WHERE user_id = $1 ${condition}
+      ORDER BY created_at DESC, id DESC
+      LIMIT $2 OFFSET $3
+    `, [req.user.id, pageSize, (page - 1) * pageSize])
+  ]);
+
+  const totals = counts.rows[0];
+  const matching =
+    filter === 'unread' ? totals.unread :
+    filter === 'read' ? totals.read :
+    totals.total;
+
+  res.json({
+    notifications: items.rows,
+    counts: totals,
+    page,
+    pageSize,
+    totalPages: Math.max(1, Math.ceil(matching / pageSize)),
+    matching
+  });
+}));
+
+/* MARK ALL NOTIFICATIONS READ */
+
+app.patch('/api/student/notifications/read-all', requireAuth, safe(async (req, res) => {
+  const result = await query(`
+    UPDATE student_notifications
+    SET read_at = NOW()
+    WHERE user_id = $1
+      AND read_at IS NULL
+    RETURNING id
+  `, [req.user.id]);
+
+  res.json({
+    message: 'All notifications marked as read.',
+    updated: result.rowCount
+  });
+}));
+
   app.patch('/api/student/notifications/:notificationId/read', requireAuth, safe(async (req,res) => {
     const notificationId=id(req.params.notificationId);
     if(!notificationId)return res.status(400).json({message:'Invalid notification ID.'});

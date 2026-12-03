@@ -14,6 +14,7 @@ const mainNavItems = [
   { label: 'Study Groups', path: '/groups', icon: '\u{1F465}' },
   { label: 'Sessions', path: '/sessions', icon: '\u{1F5D3}' },
   { label: 'Dashboard', path: '/dashboard', icon: '\u25EB' },
+  { label: 'Notifications', path: '/notifications', icon: '🔔' },
 ];
 
 const systemAdminNavItems = [
@@ -22,6 +23,7 @@ const systemAdminNavItems = [
     path: '/admin',
     icon: '\u25EB'
   },
+  { label: 'Notifications', path: '/notifications', icon: '🔔' },
   {
     label: 'Academic Management',
     path: '/admin/academic',
@@ -51,6 +53,7 @@ const systemAdminNavItems = [
 type SidebarProps = {
   onNavigate?: () => void;
 };
+
 
 function Sidebar({ onNavigate }: SidebarProps) {
   const navigate = useNavigate();
