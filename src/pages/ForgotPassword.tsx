@@ -2,6 +2,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { apiFetch } from '../lib/apiClient';
+import '../styles/PasswordRecoveryDesign.css';
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('');
@@ -62,7 +63,24 @@ export default function ForgotPassword() {
               />
             </div>
 
-            {message && <p role="status">{message}</p>}
+            
+{message && (
+  <div className="password-recovery-success" role="status">
+    <span className="password-recovery-icon" aria-hidden="true">
+      ✓
+    </span>
+
+    <div>
+      <h3>Check Your Email</h3>
+      <p>{message}</p>
+      <p className="password-recovery-tip">
+        Didn't receive an email? Check your spam folder or verify
+        that you entered the correct email address.
+      </p>
+    </div>
+  </div>
+)}
+
             {error && <p className="auth-error" role="alert">{error}</p>}
 
             <button

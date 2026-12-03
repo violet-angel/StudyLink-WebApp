@@ -433,7 +433,7 @@ app.post('/api/auth/forgot-password', async (req, res) => {
   }
 
   const genericMessage =
-    'If an eligible account exists, a password reset link will be sent.';
+  'Password reset link sent. Please check your inbox and spam folder to reset your password.';
 
   const { RESEND_API_KEY, RESET_EMAIL_FROM, FRONTEND_URL } = process.env;
 
