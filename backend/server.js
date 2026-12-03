@@ -427,6 +427,82 @@ app.post('/api/auth/logout', (_req, res) => {
   return res.json({ message: 'Logged out successfully.' });
 });
 
+
+/* CHANGE PASSWORD - AUTHENTICATED USER */
+
+app.patch('/api/profile/password', requireAuth, async (req, res) => {
+  const currentPassword = req.body?.currentPassword;
+  const newPassword = req.body?.newPassword;
+
+  if (
+    typeof currentPassword !== 'string' ||
+    typeof newPassword !== 'string' ||
+    !currentPassword ||
+    newPassword.length < 8 ||
+    newPassword.length > 128
+  ) {
+    return res.status(400).json({
+      message: 'Enter your current password and a new password of 8–128 characters.'
+    });
+  }
+
+  if (currentPassword === newPassword) {
+    return res.status(400).json({
+      message: 'Your new password must be different from your current password.'
+    });
+  }
+
+  try {
+    const account = await query(
+      `SELECT password_hash
+       FROM users
+       WHERE id = $1 AND is_active = TRUE
+       LIMIT 1`,
+      [req.user.id]
+    );
+
+    const existingHash = account.rows[0]?.password_hash;
+
+    if (
+      !existingHash ||
+      !verifyPassword(currentPassword, existingHash)
+    ) {
+      return res.status(400).json({
+        message: 'Your current password is incorrect.'
+      });
+    }
+
+    const newHash = hashPassword(newPassword);
+
+    const result = await query(
+      `UPDATE users
+       SET password_hash = $1,
+           updated_at = NOW()
+       WHERE id = $2
+         AND password_hash = $3
+         AND is_active = TRUE
+       RETURNING id`,
+      [newHash, req.user.id, existingHash]
+    );
+
+    if (!result.rows.length) {
+      return res.status(409).json({
+        message: 'Your account changed during this request. Please try again.'
+      });
+    }
+
+    return res.json({
+      message: 'Password changed successfully.'
+    });
+  } catch (error) {
+    console.error('PASSWORD CHANGE ERROR:', error);
+
+    return res.status(500).json({
+      message: 'Unable to change password.'
+    });
+  }
+});
+
 app.get('/api/profile', requireAuth, async (req, res) => {
   const profile = await loadUserProfile(req.user.id);
   if (!profile) {
