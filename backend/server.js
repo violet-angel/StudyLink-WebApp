@@ -1448,7 +1448,8 @@ app.get('/api/admin/complaints', requireAuth, async (req, res) => {
 });
 
 
-/* SYSTEM ADMIN - UPDATE STATUS AND RESPOND */
+
+/* SYSTEM ADMIN - UPDATE COMPLAINT AND NOTIFY STUDENT */
 
 app.patch('/api/admin/complaints/:id', requireAuth, async (req, res) => {
   if (req.user.role !== 'admin') {
@@ -1469,63 +1470,148 @@ app.patch('/api/admin/complaints/:id', requireAuth, async (req, res) => {
     adminResponse.trim().length > 3000
   ) {
     return res.status(400).json({
-      message: 'Enter a valid status and response.'
+      message: 'Enter a valid complaint status and response.'
     });
   }
 
-  if (status === 'Resolved' && !adminResponse.trim()) {
+  const responseText = adminResponse.trim();
+
+  if (status === 'Resolved' && !responseText) {
     return res.status(400).json({
       message: 'Provide a response before resolving a complaint.'
     });
   }
 
   try {
+    // One SQL statement updates the complaint and inserts its
+    // notification atomically. No notification is created
+    // if neither the status nor the response changed.
+
     const result = await query(
-      `UPDATE student_complaints
-       SET
-         status = $1,
-         admin_response = $2,
-         handled_by_user_id = $3,
-         updated_at = NOW(),
-         resolved_at = CASE
-           WHEN $1 = 'Resolved'
-             THEN COALESCE(
-               CASE WHEN status = 'Resolved' THEN resolved_at END,
-               NOW()
-             )
-           ELSE NULL
-         END
-       WHERE id = $4
-       RETURNING
-         id, status,
-         admin_response AS "adminResponse",
-         updated_at AS "updatedAt",
-         resolved_at AS "resolvedAt"`,
+      `
+      WITH updated AS (
+        UPDATE student_complaints
+        SET
+          status = $1,
+          admin_response = NULLIF($2, ''),
+          handled_by_user_id = $3,
+          updated_at = NOW(),
+          resolved_at = CASE
+            WHEN $1 = 'Resolved' THEN
+              CASE
+                WHEN status = 'Resolved'
+                  THEN COALESCE(resolved_at, NOW())
+                ELSE NOW()
+              END
+            ELSE NULL
+          END
+        WHERE id = $4
+          AND (
+            status IS DISTINCT FROM $1
+            OR admin_response IS DISTINCT FROM NULLIF($2, '')
+          )
+        RETURNING
+          id,
+          student_user_id,
+          status,
+          admin_response,
+          updated_at,
+          resolved_at
+      ),
+      notified AS (
+        INSERT INTO student_notifications (
+          user_id,
+          kind,
+          title,
+          body,
+          href
+        )
+        SELECT
+          student_user_id,
+          'complaint_update',
+          CASE
+            WHEN status = 'Resolved'
+              THEN 'Complaint resolved'
+            WHEN status = 'In Progress'
+              THEN 'Complaint under review'
+            ELSE 'Complaint updated'
+          END,
+          CASE
+            WHEN status = 'Resolved'
+              THEN 'Your complaint #' || id ||
+                ' has been resolved. View the admin response.'
+            WHEN admin_response IS NOT NULL
+              THEN 'System Admin has updated complaint #' ||
+                id || '. View the response and status.'
+            ELSE
+              'The status of complaint #' || id ||
+                ' has changed to ' || status || '.'
+          END,
+          '/complaints'
+        FROM updated
+        RETURNING id
+      )
+      SELECT
+        updated.id,
+        updated.status,
+        updated.admin_response AS "adminResponse",
+        updated.updated_at AS "updatedAt",
+        updated.resolved_at AS "resolvedAt",
+        (SELECT COUNT(*)::int FROM notified)
+          AS "notificationCount"
+      FROM updated
+      `,
       [
         status,
-        adminResponse.trim() || null,
+        responseText,
         req.user.id,
         id
       ]
     );
 
     if (!result.rows.length) {
-      return res.status(404).json({
-        message: 'Complaint not found.'
+      const existing = await query(
+        `SELECT
+           id,
+           status,
+           admin_response AS "adminResponse",
+           updated_at AS "updatedAt",
+           resolved_at AS "resolvedAt"
+         FROM student_complaints
+         WHERE id = $1`,
+        [id]
+      );
+
+      if (!existing.rows.length) {
+        return res.status(404).json({
+          message: 'Complaint not found.'
+        });
+      }
+
+      return res.json({
+        message: 'No changes were needed.',
+        complaint: existing.rows[0],
+        notified: false
       });
     }
 
+    const complaint = result.rows[0];
+
     return res.json({
-      message: 'Complaint updated successfully.',
-      complaint: result.rows[0]
+      message: 'Complaint updated and student notified.',
+      complaint,
+      notified: complaint.notificationCount > 0
     });
+
   } catch (error) {
-    console.error('UPDATE COMPLAINT ERROR:', error);
+    console.error('COMPLAINT NOTIFICATION ERROR:', error);
+
     return res.status(500).json({
-      message: 'Unable to update complaint.'
+      message: 'Unable to update complaint and notification.'
     });
   }
 });
+
 
 app.get('/api/profile', requireAuth, async (req, res) => {
   const profile = await loadUserProfile(req.user.id);
