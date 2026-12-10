@@ -14,6 +14,7 @@ import {
 
 import { apiFetch } from '../lib/apiClient';
 import AdminRatings from '../components/AdminRatings';
+import AdminComplaints from '../components/AdminComplaints';
 import '../styles/student-dashboard.css';
 import '../styles/admin-dashboard.css';
 type ManagedUser = {
@@ -425,6 +426,8 @@ const suspendedUsers = users.filter(
 
             {/* PRIVATE STUDENT RATINGS */}
             <AdminRatings />
+            {/* PRIVATE SYSTEM ADMIN COMPLAINTS MANAGEMENT */}
+            <AdminComplaints />
             <div className="sd-stats">
               {[
                 ['Registered students', summary.totalStudents],
