@@ -1,0 +1,66 @@
+
+/* STUDYLINK GOOGLE SIGN-IN */
+
+.google-login-section {
+  display: grid;
+  gap: 13px;
+  margin-top: 15px;
+  width: 100%;
+}
+
+.google-login-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.google-login-divider::before,
+.google-login-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #dbe6f3;
+}
+
+.google-signin-button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 42px;
+  width: 100%;
+}
+
+.google-link-panel {
+  display: grid;
+  gap: 9px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+}
+
+.google-link-panel p {
+  margin: 0;
+  color: #174b82;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.google-link-panel button {
+  width: 100%;
+  min-height: 36px;
+  font-size: 12px;
+}
+
+@media (max-width: 600px) {
+  .google-login-section {
+    gap: 10px;
+  }
+
+  .google-link-panel {
+    padding: 10px;
+  }
+}

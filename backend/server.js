@@ -1,5 +1,6 @@
 import { registerStudentFeatures } from './lib/studentFeatures.js';
 import crypto from 'crypto';
+import { OAuth2Client } from 'google-auth-library';
 import express from 'express';
 import cors from 'cors';
 import fs from 'fs';
@@ -205,7 +206,7 @@ function toSessionSummary(row) {
 async function findUserByEmail(email) {
   const result = await query(
     `SELECT id, email, full_name, university, role,
-            password_hash, auth_version, major, year_of_study, bio,
+            password_hash, auth_version, google_sub, major, year_of_study, bio,
             is_active, suspended_at, suspension_reason
      FROM users
      WHERE lower(email) = lower($1)
@@ -432,6 +433,187 @@ app.post('/api/auth/login', async (req, res) => {
   return res.json({ user, token });
 });
 
+
+/* GOOGLE SIGN-IN AND ACCOUNT LINKING */
+
+const googleOAuthClient = new OAuth2Client();
+
+app.post('/api/auth/google', async (req, res) => {
+  const credential = req.body?.credential;
+  const existingPassword = req.body?.existingPassword;
+
+  if (
+    !process.env.GOOGLE_CLIENT_ID ||
+    !process.env.AUTH_SECRET ||
+    process.env.AUTH_SECRET === 'dev-auth-secret-change-me'
+  ) {
+    return res.status(503).json({
+      message: 'Google authentication is not configured.'
+    });
+  }
+
+  if (
+    typeof credential !== 'string' ||
+    credential.length > 10000 ||
+    credential.length < 100
+  ) {
+    return res.status(400).json({
+      message: 'Invalid Google authentication response.'
+    });
+  }
+
+  try {
+    // Google verifies the token signature, issuer,
+    // audience and expiration.
+    const ticket = await googleOAuthClient.verifyIdToken({
+      idToken: credential,
+      audience: process.env.GOOGLE_CLIENT_ID
+    });
+
+    const identity = ticket.getPayload();
+
+    if (
+      !identity?.sub ||
+      !identity.email ||
+      identity.email_verified !== true
+    ) {
+      return res.status(401).json({
+        message: 'Google account verification failed.'
+      });
+    }
+
+    const googleSub = identity.sub;
+    const email = identity.email.trim().toLowerCase();
+    const fullName = (
+      identity.name || email.split('@')[0]
+    ).trim().slice(0, 150);
+
+    // First identify a returning user by Google's
+    // stable account identifier, not their email.
+    const linkedResult = await query(
+      `SELECT id FROM users
+       WHERE google_sub = $1
+       LIMIT 1`,
+      [googleSub]
+    );
+
+    let account;
+
+    if (linkedResult.rows.length) {
+      account = await findUserById(linkedResult.rows[0].id);
+
+    } else {
+      const existing = await findUserByEmail(email);
+
+      if (existing) {
+        if (existing.google_sub && existing.google_sub !== googleSub) {
+          return res.status(409).json({
+            message: 'This account is linked to another Google identity.'
+          });
+        }
+
+        // Administrators must use their existing
+        // authentication method.
+        if (existing.role !== 'student') {
+          return res.status(403).json({
+            message: 'Google linking is unavailable for administrator accounts.'
+          });
+        }
+
+        if (existing.is_active === false) {
+          return res.status(403).json({
+            message: 'This account is suspended.'
+          });
+        }
+
+        // An existing StudyLink account must prove
+        // ownership using its current password.
+        if (
+          typeof existingPassword !== 'string' ||
+          !existingPassword
+        ) {
+          return res.status(409).json({
+            code: 'LINK_PASSWORD_REQUIRED',
+            message:
+              'This email already has a StudyLink account. ' +
+              'Enter your existing StudyLink password to link Google.'
+          });
+        }
+
+        if (
+          !existing.password_hash ||
+          !verifyPassword(existingPassword, existing.password_hash)
+        ) {
+          return res.status(401).json({
+            message: 'The existing StudyLink password is incorrect.'
+          });
+        }
+
+        const linked = await query(
+          `UPDATE users
+           SET google_sub = $1,
+               updated_at = NOW()
+           WHERE id = $2
+             AND google_sub IS NULL
+             AND is_active = TRUE
+           RETURNING id`,
+          [googleSub, existing.id]
+        );
+
+        if (!linked.rows.length) {
+          return res.status(409).json({
+            message: 'Account linking could not be completed. Please retry.'
+          });
+        }
+
+        account = await findUserById(existing.id);
+      } else {
+        // New Google users receive only the student role.
+        const created = await query(
+          `INSERT INTO users (
+             email, full_name, password_hash,
+             university, role, google_sub
+           )
+           VALUES ($1, $2, NULL, NULL, 'student', $3)
+           RETURNING id`,
+          [email, fullName, googleSub]
+        );
+
+        account = await findUserById(created.rows[0].id);
+      }
+    }
+
+    if (!account || account.is_active === false) {
+      return res.status(403).json({
+        message: 'This StudyLink account is not active.'
+      });
+    }
+
+    const user = toPublicUser(account);
+    const token = createAuthToken(
+      user,
+      Number(account.auth_version ?? 0)
+    );
+
+    return res.json({
+      user,
+      token
+    });
+
+  } catch (error) {
+    if (error?.code === '23505') {
+      return res.status(409).json({
+        message: 'An account with this email already exists. Please retry sign-in.'
+      });
+    }
+
+    console.error('GOOGLE AUTH ERROR:', error.message);
+
+    return res.status(401).json({
+      message: 'Google sign-in could not be completed.'
+    });
+  }
+});
 
 /* STUDYLINK - FORGOT PASSWORD */
 
