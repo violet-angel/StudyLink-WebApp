@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../lib/apiClient';
+import StudentRating from '../components/StudentRating';
 import '../styles/ProfileSecurityDesign.css';
 import { getInitials, setStoredAuth } from '../lib/session';
 import '../styles/ProfileDesign.css';
@@ -262,6 +263,7 @@ const handleChangePassword = async (
                   <p>{session.startsAt ? new Date(session.startsAt).toLocaleString() : 'Time pending'}</p>
                 </article>
               ))}
+              {profile.user.role === 'student' && <StudentRating />}
             </div>
           </section>
 

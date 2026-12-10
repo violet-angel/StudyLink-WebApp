@@ -1,0 +1,155 @@
+
+/* STUDYLINK STUDENT RATING */
+
+.student-rating-card {
+  width: 100%;
+  padding: 18px;
+  border: 1px solid #dbe5f3;
+  border-top: 4px solid #7056e8;
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 4px 15px rgba(15, 23, 42, .05);
+}
+
+.student-rating-heading {
+  margin-bottom: 16px;
+}
+
+.student-rating-eyebrow {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  color: #7056e8;
+}
+
+.student-rating-heading h2 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  color: #233b66;
+}
+
+.student-rating-heading p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #61718b;
+}
+
+.student-rating-card form {
+  display: grid;
+  gap: 12px;
+}
+
+.student-rating-card label {
+  color: #344967;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.student-rating-stars {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.student-rating-stars button {
+  width: 43px;
+  height: 43px;
+  padding: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #f5f7fc;
+  color: #c5cbd6;
+  font-size: 31px;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform .18s ease, background .18s ease;
+}
+
+.student-rating-stars button.selected {
+  color: #f4ae19;
+  background: #fff7e7;
+  border-color: #f9db99;
+}
+
+.student-rating-stars button:hover {
+  transform: translateY(-2px);
+}
+
+.student-rating-stars button:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 2px;
+}
+
+.student-rating-selection {
+  font-size: 11px;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.student-rating-card textarea {
+  width: 100%;
+  min-height: 90px;
+  padding: 11px;
+  border: 1px solid #cbd9ec;
+  border-radius: 9px;
+  background: #f8fbff;
+  color: #243b53;
+  font: inherit;
+  font-size: 13px;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.student-rating-card textarea:focus {
+  outline: none;
+  border-color: #7056e8;
+  box-shadow: 0 0 0 3px rgba(112, 86, 232, .12);
+}
+
+.student-rating-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.student-rating-footer span {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.student-rating-footer button {
+  width: fit-content;
+  min-height: 34px;
+  padding: 8px 14px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.student-rating-success {
+  color: #15803d;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.student-rating-error {
+  color: #b91c1c;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  .student-rating-card {
+    padding: 13px;
+  }
+
+  .student-rating-stars button {
+    width: 40px;
+    height: 40px;
+    font-size: 28px;
+  }
+}
