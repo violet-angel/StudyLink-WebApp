@@ -1,0 +1,263 @@
+
+/* STUDYLINK SYSTEM ADMIN RATINGS */
+
+.admin-ratings-panel {
+  display: grid;
+  gap: 15px;
+  min-width: 0;
+  padding: 17px;
+  background: #fff;
+  border: 1px solid #dbe6f3;
+  border-top: 4px solid #7056e8;
+  border-radius: 13px;
+}
+
+.admin-ratings-header,
+.admin-ratings-feedback-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.admin-ratings-eyebrow {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .07em;
+  color: #7056e8;
+}
+
+.admin-ratings-header h2 {
+  margin: 5px 0;
+  font-size: 17px;
+  color: #173b69;
+}
+
+.admin-ratings-header p,
+.admin-ratings-chart p {
+  margin: 0;
+  font-size: 11px;
+  color: #64748b;
+}
+
+.admin-ratings-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.admin-ratings-stats > div {
+  padding: 14px;
+  background: #eff6ff;
+  border-radius: 10px;
+  border: 1px solid #dbeafe;
+  display: grid;
+  gap: 7px;
+}
+
+.admin-ratings-stats > div:nth-child(2) {
+  background: #f4f0ff;
+  border-color: #e9ddff;
+}
+
+.admin-ratings-stats > div:nth-child(3) {
+  background: #fff8e8;
+  border-color: #f9e7b8;
+}
+
+.admin-ratings-stats span {
+  font-size: 11px;
+  color: #536781;
+}
+
+.admin-ratings-stats strong {
+  font-size: 25px;
+  color: #173b69;
+}
+
+.admin-ratings-stats small {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.admin-ratings-analytics {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.admin-ratings-chart,
+.admin-ratings-distribution {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid #dbe6f3;
+  border-radius: 11px;
+  background: #fbfdff;
+}
+
+.admin-ratings-chart h3,
+.admin-ratings-distribution h3,
+.admin-ratings-feedback h3 {
+  margin: 0 0 7px;
+  font-size: 13px;
+  color: #173b69;
+}
+
+.admin-ratings-chart-area {
+  width: 100%;
+  height: 215px;
+  margin-top: 14px;
+}
+
+.admin-ratings-distribution {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.admin-rating-band {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 26px;
+  gap: 9px;
+  align-items: center;
+  font-size: 11px;
+}
+
+.admin-rating-track {
+  height: 10px;
+  background: #e9eef7;
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.admin-rating-fill {
+  height: 100%;
+  background: #f5b52a;
+  border-radius: 99px;
+}
+
+.admin-ratings-feedback {
+  display: grid;
+  gap: 12px;
+}
+
+.admin-ratings-feedback-heading input {
+  width: min(100%, 285px);
+  padding: 9px 11px;
+  border: 1px solid #cbd9ec;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.admin-ratings-feedback-list {
+  display: grid;
+  gap: 9px;
+}
+
+.admin-rating-feedback-card {
+  padding: 12px;
+  border: 1px solid #dbe6f3;
+  border-radius: 10px;
+  background: #f8fbff;
+}
+
+.admin-rating-student {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.admin-rating-student > div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.admin-rating-student strong {
+  font-size: 12px;
+  color: #173b69;
+}
+
+.admin-rating-student > div span,
+.admin-rating-feedback-card time {
+  font-size: 10px;
+  color: #64748b;
+  overflow-wrap: anywhere;
+}
+
+.admin-rating-stars {
+  color: #e8a515;
+  font-size: 18px;
+  white-space: nowrap;
+}
+
+.admin-rating-feedback-card p {
+  margin: 9px 0;
+  font-size: 12px;
+  color: #475569;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.admin-ratings-pagination,
+.admin-ratings-pagination > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.admin-ratings-pagination {
+  padding: 11px 0 0;
+  border-top: 1px solid #e2e8f0;
+}
+
+.admin-ratings-pagination span {
+  font-size: 11px;
+  color: #536781;
+}
+
+.admin-ratings-error {
+  color: #b91c1c;
+  font-size: 12px;
+}
+
+.admin-ratings-empty,
+.admin-ratings-loading {
+  padding: 13px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+@media (max-width: 750px) {
+  .admin-ratings-analytics {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-ratings-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .admin-ratings-panel {
+    padding: 11px;
+  }
+
+  .admin-ratings-stats > div {
+    padding: 10px;
+  }
+
+  .admin-ratings-feedback-heading input {
+    width: 100%;
+  }
+
+  .admin-ratings-pagination {
+    justify-content: center;
+  }
+}

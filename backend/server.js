@@ -1082,6 +1082,56 @@ app.get('/api/admin/ratings/summary', requireAuth, async (req, res) => {
 });
 
 
+/* SYSTEM ADMIN - WEEKLY RATING ACTIVITY */
+
+app.get('/api/admin/ratings/trend', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') {
+    return res.status(403).json({
+      message: 'System Admin access required.'
+    });
+  }
+
+  try {
+    const result = await query(`
+      WITH weeks AS (
+        SELECT generate_series(
+          date_trunc('week', NOW()) - INTERVAL '7 weeks',
+          date_trunc('week', NOW()),
+          INTERVAL '1 week'
+        ) AS week_start
+      ),
+      activity AS (
+        SELECT
+          date_trunc('week', updated_at) AS week_start,
+          COUNT(*)::int AS rating_count,
+          ROUND(AVG(rating), 2) AS average_rating
+        FROM student_ratings
+        WHERE updated_at >=
+          date_trunc('week', NOW()) - INTERVAL '7 weeks'
+        GROUP BY 1
+      )
+      SELECT
+        TO_CHAR(w.week_start, 'Mon DD') AS label,
+        COALESCE(a.rating_count, 0)::int AS "ratings",
+        a.average_rating::float8 AS "averageRating"
+      FROM weeks w
+      LEFT JOIN activity a
+        ON a.week_start = w.week_start
+      ORDER BY w.week_start
+    `);
+
+    return res.json({
+      trends: result.rows
+    });
+  } catch (error) {
+    console.error('RATING TREND ERROR:', error);
+
+    return res.status(500).json({
+      message: 'Unable to load rating trends.'
+    });
+  }
+});
+
 /* SYSTEM ADMIN - VIEW ALL STUDENT RATINGS */
 
 app.get('/api/admin/ratings', requireAuth, async (req, res) => {

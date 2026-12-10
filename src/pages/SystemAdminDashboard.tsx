@@ -13,6 +13,7 @@ import {
 } from 'recharts';
 
 import { apiFetch } from '../lib/apiClient';
+import AdminRatings from '../components/AdminRatings';
 import '../styles/student-dashboard.css';
 import '../styles/admin-dashboard.css';
 type ManagedUser = {
@@ -422,6 +423,8 @@ const suspendedUsers = users.filter(
               </div>
             </section>
 
+            {/* PRIVATE STUDENT RATINGS */}
+            <AdminRatings />
             <div className="sd-stats">
               {[
                 ['Registered students', summary.totalStudents],
