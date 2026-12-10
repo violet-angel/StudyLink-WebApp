@@ -930,6 +930,235 @@ app.patch('/api/profile/password', requireAuth, async (req, res) => {
   }
 });
 
+
+/* =========================================
+   STUDYLINK STUDENT RATINGS
+   ========================================= */
+
+/* GET THE LOGGED-IN STUDENT'S OWN RATING */
+
+app.get('/api/student/my-rating', requireAuth, async (req, res) => {
+  if (req.user.role !== 'student') {
+    return res.status(403).json({
+      message: 'Student access required.'
+    });
+  }
+
+  try {
+    const result = await query(
+      `SELECT
+         id,
+         rating,
+         feedback,
+         created_at AS "createdAt",
+         updated_at AS "updatedAt"
+       FROM student_ratings
+       WHERE student_user_id = $1
+       LIMIT 1`,
+      [req.user.id]
+    );
+
+    return res.json({
+      rating: result.rows[0] || null
+    });
+  } catch (error) {
+    console.error('LOAD STUDENT RATING ERROR:', error);
+
+    return res.status(500).json({
+      message: 'Unable to load your rating.'
+    });
+  }
+});
+
+
+/* SUBMIT OR UPDATE A STUDENT RATING */
+
+app.put('/api/student/my-rating', requireAuth, async (req, res) => {
+  if (req.user.role !== 'student') {
+    return res.status(403).json({
+      message: 'Only students can submit ratings.'
+    });
+  }
+
+  const rating = req.body?.rating;
+  const feedback = req.body?.feedback ?? '';
+
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    return res.status(400).json({
+      message: 'Please select a rating between 1 and 5.'
+    });
+  }
+
+  if (
+    typeof feedback !== 'string' ||
+    feedback.trim().length > 1000
+  ) {
+    return res.status(400).json({
+      message: 'Feedback must not exceed 1000 characters.'
+    });
+  }
+
+  try {
+    const result = await query(
+      `INSERT INTO student_ratings (
+         student_user_id,
+         rating,
+         feedback
+       )
+       VALUES ($1, $2, $3)
+       ON CONFLICT (student_user_id)
+       DO UPDATE SET
+         rating = EXCLUDED.rating,
+         feedback = EXCLUDED.feedback,
+         updated_at = NOW()
+       RETURNING
+         id,
+         rating,
+         feedback,
+         created_at AS "createdAt",
+         updated_at AS "updatedAt"`,
+      [req.user.id, rating, feedback.trim()]
+    );
+
+    return res.json({
+      message: 'Your rating has been saved successfully.',
+      rating: result.rows[0]
+    });
+  } catch (error) {
+    console.error('SAVE STUDENT RATING ERROR:', error);
+
+    return res.status(500).json({
+      message: 'Unable to save your rating.'
+    });
+  }
+});
+
+
+/* SYSTEM ADMIN - RATING SUMMARY */
+
+app.get('/api/admin/ratings/summary', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') {
+    return res.status(403).json({
+      message: 'System Admin access required.'
+    });
+  }
+
+  try {
+    const result = await query(
+      `SELECT
+         COUNT(*)::int AS total,
+         ROUND(AVG(rating), 2) AS average,
+         COUNT(*) FILTER (WHERE rating = 5)::int AS five_star,
+         COUNT(*) FILTER (WHERE rating = 4)::int AS four_star,
+         COUNT(*) FILTER (WHERE rating = 3)::int AS three_star,
+         COUNT(*) FILTER (WHERE rating = 2)::int AS two_star,
+         COUNT(*) FILTER (WHERE rating = 1)::int AS one_star
+       FROM student_ratings`
+    );
+
+    const row = result.rows[0];
+
+    return res.json({
+      summary: {
+        totalRatings: row.total,
+        averageRating:
+          row.average === null ? null : Number(row.average),
+        distribution: {
+          5: row.five_star,
+          4: row.four_star,
+          3: row.three_star,
+          2: row.two_star,
+          1: row.one_star
+        }
+      }
+    });
+  } catch (error) {
+    console.error('RATING SUMMARY ERROR:', error);
+
+    return res.status(500).json({
+      message: 'Unable to load rating statistics.'
+    });
+  }
+});
+
+
+/* SYSTEM ADMIN - VIEW ALL STUDENT RATINGS */
+
+app.get('/api/admin/ratings', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') {
+    return res.status(403).json({
+      message: 'System Admin access required.'
+    });
+  }
+
+  const page = Math.max(
+    1,
+    Math.min(100000, Number.parseInt(String(req.query.page || '1'), 10) || 1)
+  );
+
+  const pageSize = 10;
+
+  const search = String(req.query.search || '')
+    .trim()
+    .slice(0, 100);
+
+  const offset = (page - 1) * pageSize;
+
+  try {
+    const [countResult, ratingsResult] = await Promise.all([
+      query(
+        `SELECT COUNT(*)::int AS total
+         FROM student_ratings r
+         JOIN users u ON u.id = r.student_user_id
+         WHERE (
+           $1 = ''
+           OR u.full_name ILIKE '%' || $1 || '%'
+           OR u.email ILIKE '%' || $1 || '%'
+         )`,
+        [search]
+      ),
+
+      query(
+        `SELECT
+           r.id,
+           r.rating,
+           r.feedback,
+           r.created_at AS "createdAt",
+           r.updated_at AS "updatedAt",
+           u.id AS "studentId",
+           u.full_name AS "studentName",
+           u.email AS "studentEmail"
+         FROM student_ratings r
+         JOIN users u ON u.id = r.student_user_id
+         WHERE (
+           $1 = ''
+           OR u.full_name ILIKE '%' || $1 || '%'
+           OR u.email ILIKE '%' || $1 || '%'
+         )
+         ORDER BY r.updated_at DESC, r.id DESC
+         LIMIT $2 OFFSET $3`,
+        [search, pageSize, offset]
+      )
+    ]);
+
+    const total = countResult.rows[0].total;
+
+    return res.json({
+      ratings: ratingsResult.rows,
+      total,
+      page,
+      pageSize,
+      totalPages: Math.max(1, Math.ceil(total / pageSize))
+    });
+  } catch (error) {
+    console.error('ADMIN RATINGS ERROR:', error);
+
+    return res.status(500).json({
+      message: 'Unable to load student ratings.'
+    });
+  }
+});
+
 app.get('/api/profile', requireAuth, async (req, res) => {
   const profile = await loadUserProfile(req.user.id);
   if (!profile) {
