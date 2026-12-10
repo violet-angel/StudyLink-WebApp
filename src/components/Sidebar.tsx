@@ -14,6 +14,7 @@ const mainNavItems = [
   { label: 'Study Groups', path: '/groups', icon: '\u{1F465}' },
   { label: 'Sessions', path: '/sessions', icon: '\u{1F5D3}' },
   { label: 'Dashboard', path: '/dashboard', icon: '\u25EB' },
+  { label: 'Complaints & Support', path: '/complaints', icon: '🛟' },
 ];
 
 const systemAdminNavItems = [
