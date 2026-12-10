@@ -24,6 +24,7 @@ import StudyGroups from './pages/StudyGroups';
 import Schools from './pages/Schools';
 import Sessions from './pages/Sessions';
 import Profile from './pages/Profile';
+import StudentComplaints from './pages/StudentComplaints';
 import GroupDetail from './pages/GroupDetail';
 import Resources from './pages/Resources';
 import Library from './pages/Library';
@@ -85,6 +86,7 @@ function getMobilePageTitle(pathname: string) {
   if (pathname.startsWith('/learning')) return 'Learning Hub';
   if (pathname.startsWith('/resources')) return 'Learning Hub';
   if (pathname.startsWith('/library')) return 'Learning Hub';
+  if (pathname.startsWith('/complaints')) return 'Complaints & Support';
   if (pathname.startsWith('/profile')) return 'Profile';
   if (pathname.startsWith('/ask-ai')) return 'StudyLink AI';
   return 'StudyLink';
@@ -132,6 +134,9 @@ const moreNavLinks = [
   { label: 'Group Admin Dashboard', path: '/group-admin', icon: '⚙️' },
   { label: 'Profile', path: '/profile', icon: '👤' },
   { label: 'Notifications', path: '/notifications', icon: '🔔' },
+  ...(getStoredUser()?.role === 'student'
+  ? [{ label: 'Complaints & Support', path: '/complaints', icon: '🛟' }]
+  : []),
   ...(getStoredUser()?.role === 'admin'
     ? [
         { label: 'Academic Admin', path: '/admin/academic', icon: '⚙️' },
@@ -139,6 +144,7 @@ const moreNavLinks = [
       ]
     : []),
 ];
+
   const showDesktopSidebar = isAuthenticated && !isMobile && isDesktopSidebarVisible;
   const currentUser = getStoredUser();
   const handleMobileLogout = () => {
@@ -317,6 +323,16 @@ const moreNavLinks = [
           <Route path="/resources" element={<ProtectedRoute><Resources /></ProtectedRoute>} />
           <Route path="/library" element={<ProtectedRoute><Library /></ProtectedRoute>} />
           <Route path="/resources/:id" element={<ProtectedRoute><ResourceDetail /></ProtectedRoute>} />
+          <Route
+            path="/complaints"
+            element={
+              <ProtectedRoute>
+                {getStoredUser()?.role === 'student'
+                  ? <StudentComplaints />
+                  : <Navigate to="/admin" replace />}
+              </ProtectedRoute>
+            }
+          />
           <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
           <Route path="*" element={<Navigate to={isAuthenticated ? '/schools' : '/'} replace />} />
         </Routes>
