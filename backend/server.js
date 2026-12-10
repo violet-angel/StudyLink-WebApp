@@ -1209,6 +1209,324 @@ app.get('/api/admin/ratings', requireAuth, async (req, res) => {
   }
 });
 
+
+/* ==========================================
+   STUDYLINK COMPLAINTS MANAGEMENT
+   ========================================== */
+
+const complaintCategories = [
+  'Technical Issue',
+  'Account & Login',
+  'Courses & Resources',
+  'Study Groups & Sessions',
+  'Messaging & Notifications',
+  'Other'
+];
+
+const complaintStatuses = [
+  'Pending',
+  'In Progress',
+  'Resolved'
+];
+
+/* STUDENT - SUBMIT A COMPLAINT */
+
+app.post('/api/student/complaints', requireAuth, async (req, res) => {
+  if (req.user.role !== 'student') {
+    return res.status(403).json({
+      message: 'Student access required.'
+    });
+  }
+
+  const category = req.body?.category;
+  const subject = req.body?.subject;
+  const description = req.body?.description;
+
+  if (
+    !complaintCategories.includes(category) ||
+    typeof subject !== 'string' ||
+    typeof description !== 'string' ||
+    subject.trim().length < 5 ||
+    subject.trim().length > 150 ||
+    description.trim().length < 10 ||
+    description.trim().length > 3000
+  ) {
+    return res.status(400).json({
+      message: 'Select a category and enter a valid subject and description.'
+    });
+  }
+
+  try {
+    const result = await query(
+      `INSERT INTO student_complaints (
+         student_user_id,
+         category,
+         subject,
+         description
+       )
+       VALUES ($1, $2, $3, $4)
+       RETURNING
+         id, category, subject, description,
+         status,
+         created_at AS "createdAt"`,
+      [
+        req.user.id,
+        category,
+        subject.trim(),
+        description.trim()
+      ]
+    );
+
+    return res.status(201).json({
+      message: 'Your complaint has been submitted successfully.',
+      complaint: result.rows[0]
+    });
+  } catch (error) {
+    console.error('SUBMIT COMPLAINT ERROR:', error);
+    return res.status(500).json({
+      message: 'Unable to submit complaint.'
+    });
+  }
+});
+
+
+/* STUDENT - VIEW ONLY OWN COMPLAINTS */
+
+app.get('/api/student/complaints', requireAuth, async (req, res) => {
+  if (req.user.role !== 'student') {
+    return res.status(403).json({
+      message: 'Student access required.'
+    });
+  }
+
+  try {
+    const result = await query(
+      `SELECT
+         id, category, subject, description,
+         status,
+         admin_response AS "adminResponse",
+         created_at AS "createdAt",
+         updated_at AS "updatedAt",
+         resolved_at AS "resolvedAt"
+       FROM student_complaints
+       WHERE student_user_id = $1
+       ORDER BY created_at DESC, id DESC`,
+      [req.user.id]
+    );
+
+    return res.json({ complaints: result.rows });
+  } catch (error) {
+    console.error('LOAD STUDENT COMPLAINTS ERROR:', error);
+    return res.status(500).json({
+      message: 'Unable to load your complaints.'
+    });
+  }
+});
+
+
+/* SYSTEM ADMIN - COMPLAINT STATISTICS */
+
+app.get('/api/admin/complaints/summary', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') {
+    return res.status(403).json({
+      message: 'System Admin access required.'
+    });
+  }
+
+  try {
+    const result = await query(`
+      SELECT
+        COUNT(*)::int AS total,
+        COUNT(*) FILTER (
+          WHERE status = 'Pending'
+        )::int AS pending,
+        COUNT(*) FILTER (
+          WHERE status = 'In Progress'
+        )::int AS in_progress,
+        COUNT(*) FILTER (
+          WHERE status = 'Resolved'
+        )::int AS resolved
+      FROM student_complaints
+    `);
+
+    const row = result.rows[0];
+
+    return res.json({
+      summary: {
+        total: row.total,
+        pending: row.pending,
+        inProgress: row.in_progress,
+        resolved: row.resolved
+      }
+    });
+  } catch (error) {
+    console.error('COMPLAINT SUMMARY ERROR:', error);
+    return res.status(500).json({
+      message: 'Unable to load complaint statistics.'
+    });
+  }
+});
+
+
+/* SYSTEM ADMIN - SEARCH AND FILTER COMPLAINTS */
+
+app.get('/api/admin/complaints', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') {
+    return res.status(403).json({
+      message: 'System Admin access required.'
+    });
+  }
+
+  const page = Math.max(
+    1,
+    Math.min(100000, parseInt(String(req.query.page || '1'), 10) || 1)
+  );
+
+  const pageSize = 10;
+  const search = String(req.query.search || '').trim().slice(0, 100);
+  const status = String(req.query.status || 'All');
+
+  if (status !== 'All' && !complaintStatuses.includes(status)) {
+    return res.status(400).json({
+      message: 'Invalid complaint status.'
+    });
+  }
+
+  try {
+    const condition = `
+      WHERE ($1 = '' OR
+        u.full_name ILIKE '%' || $1 || '%' OR
+        u.email ILIKE '%' || $1 || '%' OR
+        c.subject ILIKE '%' || $1 || '%'
+      )
+      AND ($2 = 'All' OR c.status = $2)
+    `;
+
+    const [countResult, rowsResult] = await Promise.all([
+      query(
+        `SELECT COUNT(*)::int AS total
+         FROM student_complaints c
+         JOIN users u ON u.id = c.student_user_id
+         ${condition}`,
+        [search, status]
+      ),
+
+      query(
+        `SELECT
+           c.id, c.category, c.subject,
+           c.description, c.status,
+           c.admin_response AS "adminResponse",
+           c.created_at AS "createdAt",
+           c.updated_at AS "updatedAt",
+           c.resolved_at AS "resolvedAt",
+           u.full_name AS "studentName",
+           u.email AS "studentEmail"
+         FROM student_complaints c
+         JOIN users u ON u.id = c.student_user_id
+         ${condition}
+         ORDER BY c.created_at DESC, c.id DESC
+         LIMIT $3 OFFSET $4`,
+        [search, status, pageSize, (page - 1) * pageSize]
+      )
+    ]);
+
+    const total = countResult.rows[0].total;
+
+    return res.json({
+      complaints: rowsResult.rows,
+      total,
+      page,
+      pageSize,
+      totalPages: Math.max(1, Math.ceil(total / pageSize))
+    });
+  } catch (error) {
+    console.error('LOAD ADMIN COMPLAINTS ERROR:', error);
+    return res.status(500).json({
+      message: 'Unable to load complaints.'
+    });
+  }
+});
+
+
+/* SYSTEM ADMIN - UPDATE STATUS AND RESPOND */
+
+app.patch('/api/admin/complaints/:id', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') {
+    return res.status(403).json({
+      message: 'System Admin access required.'
+    });
+  }
+
+  const id = Number(req.params.id);
+  const status = req.body?.status;
+  const adminResponse = req.body?.adminResponse ?? '';
+
+  if (
+    !Number.isSafeInteger(id) ||
+    id <= 0 ||
+    !complaintStatuses.includes(status) ||
+    typeof adminResponse !== 'string' ||
+    adminResponse.trim().length > 3000
+  ) {
+    return res.status(400).json({
+      message: 'Enter a valid status and response.'
+    });
+  }
+
+  if (status === 'Resolved' && !adminResponse.trim()) {
+    return res.status(400).json({
+      message: 'Provide a response before resolving a complaint.'
+    });
+  }
+
+  try {
+    const result = await query(
+      `UPDATE student_complaints
+       SET
+         status = $1,
+         admin_response = $2,
+         handled_by_user_id = $3,
+         updated_at = NOW(),
+         resolved_at = CASE
+           WHEN $1 = 'Resolved'
+             THEN COALESCE(
+               CASE WHEN status = 'Resolved' THEN resolved_at END,
+               NOW()
+             )
+           ELSE NULL
+         END
+       WHERE id = $4
+       RETURNING
+         id, status,
+         admin_response AS "adminResponse",
+         updated_at AS "updatedAt",
+         resolved_at AS "resolvedAt"`,
+      [
+        status,
+        adminResponse.trim() || null,
+        req.user.id,
+        id
+      ]
+    );
+
+    if (!result.rows.length) {
+      return res.status(404).json({
+        message: 'Complaint not found.'
+      });
+    }
+
+    return res.json({
+      message: 'Complaint updated successfully.',
+      complaint: result.rows[0]
+    });
+  } catch (error) {
+    console.error('UPDATE COMPLAINT ERROR:', error);
+    return res.status(500).json({
+      message: 'Unable to update complaint.'
+    });
+  }
+});
+
 app.get('/api/profile', requireAuth, async (req, res) => {
   const profile = await loadUserProfile(req.user.id);
   if (!profile) {
