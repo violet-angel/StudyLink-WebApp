@@ -174,8 +174,8 @@ export default function AdminComplaints() {
 
       setNotice(
   result.notified === true
-    ? `Complaint #${item.id} updated. Student notification created.`
-    : `Complaint #${item.id} saved, but no notification was created.`
+    ? `Complaint #${item.id} updated.`
+    : `Complaint #${item.id} saved, `
 );
       setRefresh((value) => value + 1);
     } catch (err) {

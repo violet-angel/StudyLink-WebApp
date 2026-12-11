@@ -24,7 +24,7 @@ const systemAdminNavItems = [
     icon: '\u25EB'
   },
   { label: 'Notifications', path: '/notifications', icon: '🔔' },
-  { label: 'Complaints & Support', path: '/complaints', icon: '🛟' },
+  { label: 'Complaints Management', path: '/admin#admin-complaints', icon: '🛟' },
   {
     label: 'Academic Management',
     path: '/admin/academic',
