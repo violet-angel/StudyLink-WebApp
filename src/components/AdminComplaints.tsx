@@ -91,19 +91,17 @@ export default function AdminComplaints() {
         setTotal(Number(listData.total) || 0);
         setTotalPages(Math.max(1, Number(listData.totalPages) || 1));
 
-        setDrafts((previous) => {
-          const next = { ...previous };
-
-          for (const item of items) {
-            if (!next[item.id]) {
-              next[item.id] = {
-                status: item.status,
-                adminResponse: item.adminResponse || ''
-              };
-            }
-          }
-          return next;
-        });
+        setDrafts(
+            Object.fromEntries(
+                items.map((item) => [
+                item.id,
+                {
+                    status: item.status,
+                    adminResponse: ''
+                }
+                ])
+            ) as Record<number, Draft>
+        );
       } catch (err) {
         if (controller.signal.aborted) return;
         setError(
@@ -151,9 +149,12 @@ export default function AdminComplaints() {
         {
           method: 'PATCH',
           body: JSON.stringify({
-            status: draft.status,
-            adminResponse: draft.adminResponse.trim()
-          })
+  status: draft.status,
+  adminResponse:
+    draft.adminResponse.trim() ||
+    item.adminResponse ||
+    ''
+})
         }
       );
 
@@ -166,12 +167,16 @@ export default function AdminComplaints() {
       setDrafts((previous) => ({
         ...previous,
         [item.id]: {
-          status: result.complaint.status,
-          adminResponse: result.complaint.adminResponse || ''
+            status: result.complaint.status,
+            adminResponse: ''
         }
       }));
 
-      setNotice(`Complaint #${item.id} updated successfully.`);
+      setNotice(
+  result.notified === true
+    ? `Complaint #${item.id} updated. Student notification created.`
+    : `Complaint #${item.id} saved, but no notification was created.`
+);
       setRefresh((value) => value + 1);
     } catch (err) {
       setError(
@@ -275,9 +280,12 @@ export default function AdminComplaints() {
             };
 
             const isUnchanged =
-              draft.status === item.status &&
-              draft.adminResponse.trim() ===
-                (item.adminResponse || '').trim();
+  draft.status === item.status &&
+  (
+    !draft.adminResponse.trim() ||
+    draft.adminResponse.trim() ===
+      (item.adminResponse || '').trim()
+  );
 
             return (
               <article className="admin-complaint-item" key={item.id}>
@@ -304,6 +312,12 @@ export default function AdminComplaints() {
                 </p>
 
                 <div className="admin-complaint-fields">
+                    {item.adminResponse && (
+                        <div className="complaint-admin-response">
+                            <strong>Previous Admin Response</strong>
+                            <p>{item.adminResponse}</p>
+                        </div>
+                )}
                   <div>
                     <label htmlFor={`complaint-status-${item.id}`}>
                       Complaint Status
