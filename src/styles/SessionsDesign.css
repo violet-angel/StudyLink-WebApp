@@ -634,3 +634,16 @@
     max-height: 300px;
   }
 }
+
+/* LIGHT GRAY BACKGROUND BEHIND SESSION CARDS */
+
+.sessions-page .session-board {
+  background: #eef1f5;
+  padding: 14px;
+  border-radius: 14px;
+  gap: 16px;
+}
+
+.sessions-page .session-card {
+  background: #ffffff;
+}

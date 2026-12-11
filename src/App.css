@@ -2692,3 +2692,60 @@ nav {
     align-items: center;
   }
 }
+
+/* ============================================
+   STUDYLINK - UNIFIED CARD GRID BACKGROUNDS
+   ============================================ */
+
+/* Light-gray background between card rows and columns */
+:is(
+  .groups-page .groups-grid,
+  .sessions-page .session-board,
+  .courses-page .course-showcase-grid,
+  .learning-hub-page .resource-library-grid,
+  .discover-page .classmates-grid,
+  .students-grid,
+  .courses-grid,
+  .stats-grid,
+  .home-overview-grid
+) {
+  background-color: #eef1f5;
+  padding: 14px;
+  border: 1px solid #e1e5eb;
+  border-radius: 14px;
+  gap: 15px;
+}
+
+/* Preserve the individual cards' original backgrounds */
+:is(
+  .groups-grid .group-card,
+  .session-board .session-card,
+  .course-showcase-grid .course-showcase-card,
+  .resource-library-grid .resource-library-card,
+  .classmates-grid .network-card,
+  .students-grid .student-card,
+  .courses-grid .course-card,
+  .stats-grid .stat-card,
+  .home-overview-grid .feature-card
+) {
+  background-color: #ffffff;
+}
+
+/* Compact spacing on mobile */
+@media (max-width: 600px) {
+  :is(
+    .groups-page .groups-grid,
+    .sessions-page .session-board,
+    .courses-page .course-showcase-grid,
+    .learning-hub-page .resource-library-grid,
+    .discover-page .classmates-grid,
+    .students-grid,
+    .courses-grid,
+    .stats-grid,
+    .home-overview-grid
+  ) {
+    padding: 9px;
+    gap: 11px;
+    border-radius: 11px;
+  }
+}

@@ -499,3 +499,16 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* LIGHT GRAY BACKGROUND BEHIND STUDY GROUP CARDS */
+
+.groups-page .groups-grid {
+  background: #eef1f5;
+  padding: 14px;
+  border-radius: 14px;
+  gap: 16px;
+}
+
+.groups-page .group-card {
+  background: #ffffff;
+}
